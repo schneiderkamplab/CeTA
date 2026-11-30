@@ -43,7 +43,7 @@ theorem conditional_ranked_loop_ordinary_NO:
       (ranked_cstep (to_signature A) (to_conditional_rules R))^+"
     "funas_ctxt C \<subseteq> to_signature A"
     "\<forall>x. funas_term (sigma x) \<subseteq> to_signature A"
-  shows "\<not> trs_conditional_terminates A R"
+  shows "\<not> trs_conditional_terminates R"
   using ranked_context_substitution_loop[OF assms]
-    trs_conditional_terminates_iff_ranked by blast
+    conditional_ranked_nontermination_transfer by blast
 end

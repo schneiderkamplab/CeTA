@@ -143,7 +143,7 @@ theorem conditional_checked_operational_cycle_NO:
     and progress: "has_effect ps"
     and target: "funas_term v \<subseteq> to_signature A"
     and closed: "evaluation_environment Rs Hole v ps=(Hole,v)"
-  shows "\<not> trs_conditional_operationally_terminates A R"
+  shows "\<not> trs_conditional_operationally_terminates R"
 proof -
   have trace: "check_conditional_trace Rs s s ps" using accepted by (simp add: check_conditional_cycle_def)
   have cycle: "((True,s,v),(True,s,v)) \<in>
@@ -153,7 +153,7 @@ proof -
     by (rule steps_imp_not_SN[of "\<lambda>_. (True,s,v)" "\<lambda>n. n"]) (simp add: cycle)
   then have "\<not> SN (ranked_conditional_evaluation (to_signature A) (to_conditional_rules R))"
     using SN_imp_SN_trancl by blast
-  then show ?thesis using trs_conditional_operationally_terminates_iff_ranked by blast
+  then show ?thesis by (rule conditional_ranked_operational_nontermination_transfer)
 qed
 lemma evaluation_environment_last_call:
   "evaluation_environment Rs C v (ps @ [Conditional_call k sigma i proofs s t]) =
@@ -185,7 +185,7 @@ corollary conditional_checked_operational_call_cycle_NO:
     and guards: "list_all (ranked_operational_guard (to_signature A) Rs)
       (ps @ [Conditional_call k sigma i proofs u t])"
     and target: "funas_term (snd (snd (Rs!k)!i) \<cdot> sigma) \<subseteq> to_signature A"
-  shows "\<not> trs_conditional_operationally_terminates A R"
+  shows "\<not> trs_conditional_operationally_terminates R"
   by (rule conditional_checked_operational_cycle_NO[OF accepted rules guards
         has_effect_last_call target evaluation_environment_last_call])
 
@@ -195,13 +195,13 @@ corollary conditional_checked_rewrite_loop_operational_NO:
     "list_all (ranked_ordinary_guard (to_signature A) Rs) ps"
     "has_rewrite ps"
     "\<forall>x. funas_term (conditional_substitution xs x) \<subseteq> to_signature A"
-  shows "\<not> trs_conditional_operationally_terminates A R"
+  shows "\<not> trs_conditional_operationally_terminates R"
   using conditional_checked_ordinary_NO[OF assms] operational_implies_ordinary by blast
 
 ML \<open>
   val results = @{thms conditional_inference_iff conditional_success_iff
-    conditional_step_iff_ranked conditional_evaluation_iff_ranked
-    trs_conditional_terminates_iff_ranked trs_conditional_operationally_terminates_iff_ranked
+    conditional_step_iff_unrestricted conditional_evaluation_iff_unrestricted
+    trs_conditional_terminates_iff_unrestricted trs_conditional_operationally_terminates_iff_unrestricted
     ranked_check_cstep_and_csteps conditional_checked_ordinary_NO
     conditional_checked_operational_cycle_NO conditional_checked_operational_call_cycle_NO
     conditional_checked_rewrite_loop_operational_NO}

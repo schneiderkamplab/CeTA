@@ -23,18 +23,25 @@ lemma equational_step_eq_relative:
   "equational_step A R assoc_symbols comm_symbols = relative_step A R (equational_axioms assoc_symbols comm_symbols)"
   by (intro ext) (simp add: equational_step_def equational_conversion_def relative_step_def)
 lemma equational_step_iff_ranked:
-  "equational_step A R assoc_symbols comm_symbols s t \<longleftrightarrow>
+  assumes problem: "trs_problem A R"
+  shows "equational_step A R assoc_symbols comm_symbols s t \<longleftrightarrow>
     (to_term s,to_term t) \<in> relto (sig_step (to_signature A) (rstep (to_rules R)))
       (sig_step (to_signature A) (acrstep assoc_symbols comm_symbols))"
-  using relative_step_iff[of A R "equational_axioms assoc_symbols comm_symbols" s t]
-  by (simp add: equational_step_eq_relative equational_axioms_translation)
+  unfolding equational_step_ranked_iff[OF problem] ranked_relative_step_iff
+  by (simp add: equational_axioms_translation)
+
 theorem trs_equational_terminates_iff_ranked:
-  "trs_equational_terminates A R assoc_symbols comm_symbols \<longleftrightarrow>
+  assumes problem: "trs_problem A R"
+  shows "trs_equational_terminates A R assoc_symbols comm_symbols \<longleftrightarrow>
     SN_rel (sig_step (to_signature A) (rstep (to_rules R)))
       (sig_step (to_signature A) (acrstep assoc_symbols comm_symbols))"
-  using trs_relative_terminates_iff_signature[of A R "equational_axioms assoc_symbols comm_symbols"]
-  by (simp add: trs_equational_terminates_def trs_relative_terminates_def
-      equational_step_eq_relative equational_axioms_translation)
+proof -
+  interpret step_translation to_term from_term "equational_step A R assoc_symbols comm_symbols"
+    "relto (sig_step (to_signature A) (rstep (to_rules R)))
+      (sig_step (to_signature A) (acrstep assoc_symbols comm_symbols))"
+    by unfold_locales (simp_all add: equational_step_iff_ranked[OF problem])
+  show ?thesis by (simp only: trs_equational_terminates_def termination_iff SN_rel_defs)
+qed
 lemma equational_unrestricted_relation:
   "aoc_rewriting.relaoc assoc_symbols comm_symbols R = relto (rstep R) (acrstep assoc_symbols comm_symbols)"
   by (simp add: aoc_rewriting.relaoc_def conversion_def symcl_acstep)
@@ -53,10 +60,11 @@ lemma ordinary_nontermination_equational:
       intro: equational_contains_standard)
 
 theorem trs_equational_nonterminates_iff_ranked:
-  "\<not> trs_equational_terminates A R assoc_symbols comm_symbols \<longleftrightarrow>
+  assumes "trs_problem A R"
+  shows "\<not> trs_equational_terminates A R assoc_symbols comm_symbols \<longleftrightarrow>
     \<not> SN_rel (sig_step (to_signature A) (rstep (to_rules R)))
       (sig_step (to_signature A) (acrstep assoc_symbols comm_symbols))"
-  by (simp add: trs_equational_terminates_iff_ranked)
+  by (simp add: trs_equational_terminates_iff_ranked[OF assms])
 
 ML \<open>
   val results = @{thms equational_axioms_translation equational_step_iff_ranked

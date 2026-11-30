@@ -8,10 +8,11 @@ inside the relevant checker branches; unused source declarations are allowed.\<c
 
 theorem trs_context_sensitive_bound_decision:
   assumes problem: "trs_problem A R"
+    and declared: "\<And>f n. map_of mu (f,n) \<noteq> None \<Longrightarrow> n = A f"
     and rules: "set Rs = to_rules R"
     and accepted: "certify_integrated_cert_problem False
       (FP_TRS_input (Context_Sensitive mu) Rs) Termination (Decision b) certificate = Certified"
-  shows "b \<longleftrightarrow> trs_context_sensitive_terminates A (from_replacement_map A (mu_of mu)) R"
+  shows "b \<longleftrightarrow> trs_context_sensitive_terminates (from_replacement_map A (mu_of mu)) R"
 proof -
   have valid: "funas_trs (to_rules R) \<subseteq> to_signature A"
     by (rule correct_rules[OF problem])
@@ -26,44 +27,52 @@ proof -
       using accepted True by simp
     have global: "SN (csstep (mu_of mu) (to_rules R))"
       using csr_integrated_global_sound[OF accepted_true] by (simp add: rules)
-    have "SN (sig_step (to_signature A) (csstep (mu_of mu) (to_rules R)))"
-      by (rule SN_subset[OF global]) (auto simp: sig_step_def)
-    then show ?thesis using True trs_context_sensitive_terminates_iff[OF problem] by blast
+    have "SN (csstep (to_replacement_map (from_replacement_map A (mu_of mu))) (to_rules R))"
+      by (rule SN_subset[OF global declared_map_lift_subset[OF declared]])
+    then show ?thesis using True trs_context_sensitive_terminates_iff_lifted by blast
   next
     case False
     have subset: "sig_step (funas_trs (to_rules R)) (csstep (mu_of mu) (to_rules R))
-      \<subseteq> sig_step (to_signature A) (csstep (mu_of mu) (to_rules R))"
-      using valid by (auto simp: sig_step_def)
+      \<subseteq> csstep (to_replacement_map (from_replacement_map A (mu_of mu))) (to_rules R)"
+    proof (rule subset_trans[OF _ ranked_csstep_lift])
+      show "sig_step (funas_trs (to_rules R)) (csstep (mu_of mu) (to_rules R))
+        \<subseteq> sig_step (to_signature A) (csstep (mu_of mu) (to_rules R))"
+        using valid by (auto simp: sig_step_def)
+    qed
     show ?thesis using SN_subset[OF _ subset] restricted False
-      by (auto simp: trs_context_sensitive_terminates_iff[OF problem])
+      by (auto simp: trs_context_sensitive_terminates_iff_lifted)
   qed
 qed
 
 corollary trs_context_sensitive_bound_YES:
-  assumes "trs_problem A R" "set Rs = to_rules R"
+  assumes "trs_problem A R"
+    "\<And>f n. map_of mu (f,n) \<noteq> None \<Longrightarrow> n = A f" "set Rs = to_rules R"
     "certify_integrated_cert_problem False (FP_TRS_input (Context_Sensitive mu) Rs)
       Termination (Decision True) certificate = Certified"
-  shows "trs_context_sensitive_terminates A (from_replacement_map A (mu_of mu)) R"
+  shows "trs_context_sensitive_terminates (from_replacement_map A (mu_of mu)) R"
   using trs_context_sensitive_bound_decision[OF assms] by simp
 
 corollary trs_context_sensitive_bound_NO:
-  assumes "trs_problem A R" "set Rs = to_rules R"
+  assumes "trs_problem A R"
+    "\<And>f n. map_of mu (f,n) \<noteq> None \<Longrightarrow> n = A f" "set Rs = to_rules R"
     "certify_integrated_cert_problem False (FP_TRS_input (Context_Sensitive mu) Rs)
       Termination (Decision False) certificate = Certified"
-  shows "\<not> trs_context_sensitive_terminates A (from_replacement_map A (mu_of mu)) R"
+  shows "\<not> trs_context_sensitive_terminates (from_replacement_map A (mu_of mu)) R"
   using trs_context_sensitive_bound_decision[OF assms] by simp
 
 theorem trs_context_sensitive_serialized_decision:
-  assumes "trs_problem A R" "set Rs = to_rules R"
+  assumes problem: "trs_problem A R"
+    and declared: "\<And>f n. map_of mu (f,n) \<noteq> None \<Longrightarrow> n = A f"
+    and rules: "set Rs = to_rules R"
     and parsed: "parse_combined_integrated_cert_problem None None None text =
       Right (FP_TRS_input (Context_Sensitive mu) Rs, Termination, Decision b, certificate)"
     and accepted: "certify_proof_integrated False None None None text = Certified"
-  shows "b \<longleftrightarrow> trs_context_sensitive_terminates A (from_replacement_map A (mu_of mu)) R"
+  shows "b \<longleftrightarrow> trs_context_sensitive_terminates (from_replacement_map A (mu_of mu)) R"
 proof -
-  have "certify_integrated_cert_problem False (FP_TRS_input (Context_Sensitive mu) Rs)
+  have ok: "certify_integrated_cert_problem False (FP_TRS_input (Context_Sensitive mu) Rs)
     Termination (Decision b) certificate = Certified"
     by (rule integrated_serialized_acceptance[OF parsed accepted])
-  then show ?thesis by (rule trs_context_sensitive_bound_decision[OF assms(1,2)])
+  show ?thesis by (rule trs_context_sensitive_bound_decision[OF problem declared rules ok])
 qed
 
 ML \<open>

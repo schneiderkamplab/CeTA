@@ -8,12 +8,12 @@ The definition-only package is separate from [derived properties](../thys/Catego
 and examples. See the [current package guide](category-specifications.md) for the three-layer layout.
 # Context-sensitive review
 
-The canonical property is absence of an infinite sequence of ranked,
+The canonical property is absence of an infinite sequence of unrestricted
 context-sensitive rewrite steps on arbitrary terms, including nonground terms.
 The review preserves the full declared signature. It does not redefine the
 category to discard unused symbols. The concrete and serialized checker
 connections compile with certificate assumptions disabled and no admitted proofs.
-Final combined strict replay retains **1,890/1,890** protected root/polarity pairs across the four reviewed categories, including **110/110 CSR** (105 YES, five NO). All source, repeated-checker and exact guidance-receipt audits pass.
+The historical combined strict replay retained **1,890/1,890** protected root/polarity pairs across the four reviewed categories, including **110/110 CSR** (105 YES, five NO). All source, repeated-checker and exact guidance-receipt audits passed. That replay has not been rerun for this specification revision.
 
 ## Reading order and conventions
 
@@ -30,28 +30,20 @@ requires declared arities, strictly increasing positive replacement positions
 within each arity, and the full map when an entry is omitted. ARI positions
 start at one; the mathematical and native internal indices start at zero.
 The root is always permitted. Every edge above a nested rewrite must be
-permitted. Rules are arbitrary signature-correct term pairs; no extra
-nonvariable-left-side or variable-preservation restriction is imposed.
-The variable type has no cardinality restriction; signatures need not contain constants.
-The mathematical step relation ignores out-of-arity indices because they
-cannot select an occurrence. The input boundary rejects such invalid maps.
+permitted. The mathematical relation uses arbitrary finite terms, substitutions,
+contexts and rule pairs. Input validity is separate: `trs_problem A R` describes
+finite, arity-correct rules. Neither steps nor termination have an arity parameter
+or correctness guard. Only positions that exist in a term can be selected;
+on unrestricted terms a symbol can occur with any number of arguments.
 
-The canonical replacement map has type `'f ⇒ nat set`: each symbol has a
-single arity given by `A`. The context lists are named `ls` and `rs`, as in the
-shared context definition. Endpoint arity checks are derived from `trs_problem`
-by `context_sensitive_step_arity_correct`, using the shared
-`trs_problem_instance_arity_correct` theorem.
-
-The bridge alone handles IsaFoR's pair-indexed maps:
-`from_replacement_map A mu f = mu (f, A f)` and
+The canonical replacement map has type `'f ⇒ nat set`. The bridge alone handles
+IsaFoR's pair-indexed maps: `from_replacement_map A mu f = mu (f, A f)` and
 `to_replacement_map mu (f, n) = mu f`. These round-trip on canonical maps.
-For a valid problem, `context_sensitive_step_iff` proves preservation and
-reflection using `from_replacement_map A mu` on the canonical side.
-`trs_context_sensitive_terminates_iff` identifies termination for that map with
-`SN (sig_step (to_signature A) (csstep mu (to_rules R)))`.
-The corresponding `_iff_lifted` theorems start with an arbitrary canonical map
-and use `to_replacement_map` on the IsaFoR side.
-The negated equivalence and infinite-sequence characterization are proved too.
+`context_sensitive_step_iff_lifted` proves direct preservation and reflection
+for arbitrary terms and rules. `trs_context_sensitive_terminates_iff_lifted`
+identifies `trs_context_sensitive_terminates mu R` with
+`SN (csstep (to_replacement_map mu) (to_rules R))`, without validity premises.
+The infinite-sequence characterization is proved too.
 No checker theory is imported by the specification session.
 
 ## The signature issue and exact checker conclusions
@@ -65,8 +57,9 @@ from its operational map; that behavior is now removed.
 With total arities, equality with the finite rule signature is impossible for
 an infinite symbol type. The obsolete generic decision/YES corollaries have
 therefore been removed. `trs_context_sensitive_checker_NO` now transfers
-nontermination to any arity-correct containing signature using `trs_problem`
-alone for rule validity. The concrete `trs_context_sensitive_bound_decision`
+nontermination to unrestricted rewriting with the declared symbol map, using
+`trs_problem` for rule validity. The proved `ranked_csstep_lift` inclusion
+transfers the native witness. The concrete `trs_context_sensitive_bound_decision`
 and its YES/NO corollaries remain the complete checker connection.
 
 [`CSR_Signature_Extension`](../thys/Category_Bridges/Bridge/CSR_Signature_Extension.thy)
@@ -87,16 +80,23 @@ integrated dispatch with certificate assumptions disabled. It concludes
 unrestricted `SN (csstep (mu_of mu) (set Rs))`.
 
 `trs_context_sensitive_bound_decision` now proves
-`b iff trs_context_sensitive_terminates A (from_replacement_map A (mu_of mu)) R` from only:
+`b iff trs_context_sensitive_terminates (from_replacement_map A (mu_of mu)) R` from only:
 
 - `trs_problem A R`;
+- every explicit native replacement-map key `(f,n)` has `n = A f`;
 - `set Rs = to_rules R`;
 - concrete integrated CSR checker acceptance with assumptions disabled.
+
+The map-key premise belongs to source binding in the bridge, not the
+specification. At other arities the native map defaults to permitting every
+existing position. `declared_map_lift_subset` therefore embeds the unrestricted
+symbol-map relation in the native relation for YES. NO transfers the native
+ranked witness using agreement at declared arities.
 
 There is no signature-equality, proof-family or rule-shape premise on this
 integrated theorem. Both YES and NO support unused declarations. The YES/NO
 corollaries expose the respective conclusions. A negative witness on the rule
-signature remains a negative witness on the containing declared signature.
+signature remains a negative witness for the unrestricted symbol-map relation.
 
 `trs_context_sensitive_serialized_decision` composes this result with the
 actual integrated parser result and `certify_proof_integrated False None None

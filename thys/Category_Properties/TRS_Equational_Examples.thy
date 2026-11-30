@@ -51,14 +51,11 @@ lemma equational_equation_step:
   "fo_step eq_binary (equational_axioms {} {()})
     (SFun () [SVar (0::nat),SVar 1]) (SFun () [SVar 1,SVar 0])"
   unfolding fo_step_def
-  apply (intro conjI)
-    apply (simp add: eq_binary_def)
-   apply (simp add: eq_binary_def)
   apply (rule exI[of _ "SFun () [SVar (0::nat),SVar 1]"])
   apply (rule exI[of _ "SFun () [SVar (1::nat),SVar 0]"])
   apply (rule exI[of _ SHole])
   apply (rule exI[of _ SVar])
-  by (simp add: equational_axioms_def correct_substitution_def)
+  by (simp add: equational_axioms_def substitution_correct_def)
 lemma equational_equations_alone_terminate:
   "trs_equational_terminates eq_binary {} {} {()}"
   by (rule equational_empty_terminates)
@@ -77,20 +74,14 @@ proof -
   let ?R = "{(?s,?t)}"
   have strict: "fo_step eq_binary ?R ?s ?t"
     unfolding fo_step_def
-    apply (intro conjI)
-      apply (simp add: eq_binary_def)
-     apply (simp add: eq_binary_def)
     apply (rule exI[of _ ?s], rule exI[of _ ?t])
     apply (rule exI[of _ SHole], rule exI[of _ SVar])
-    by (simp add: correct_substitution_def)
+    by (simp add: substitution_correct_def)
   have reverse: "fo_step eq_binary (equational_axioms {} {()}) ?t ?s"
     unfolding fo_step_def
-    apply (intro conjI)
-      apply (simp add: eq_binary_def)
-     apply (simp add: eq_binary_def)
     apply (rule exI[of _ ?t], rule exI[of _ ?s])
     apply (rule exI[of _ SHole], rule exI[of _ SVar])
-    by (simp add: equational_axioms_def correct_substitution_def)
+    by (simp add: equational_axioms_def substitution_correct_def)
   have "equational_step eq_binary ?R {} {()} ?s ?s"
     unfolding equational_step_def equational_conversion_def
     using strict reverse by (meson finite_steps.zero finite_steps.append)

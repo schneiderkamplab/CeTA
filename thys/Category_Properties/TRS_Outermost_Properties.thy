@@ -3,14 +3,15 @@ theory TRS_Outermost_Properties
     TRS_Properties
 begin
 
-lemma outermost_step_arity_correct:
-  assumes "trs_problem A R" "outermost_step A R s t"
-  shows "arity_correct A s" "arity_correct A t"
-  using assms(2) trs_problem_instance_arity_correct[OF assms(1)]
-  unfolding outermost_step_def by blast+
+lemma outermost_root_step:
+  assumes "(l,r) \<in> R"
+  shows "outermost_step R (fo_subst sigma l) (fo_subst sigma r)"
+  unfolding outermost_step_def
+  apply (rule exI[of _ l], rule exI[of _ r], rule exI[of _ SHole], rule exI[of _ sigma])
+  using assms by simp
 
 lemma trs_outermost_nontermination_iff:
-  "\<not> trs_outermost_terminates A R \<longleftrightarrow>
-    (\<exists>ts. \<forall>i. outermost_step A R (ts i) (ts (Suc i)))"
+  "\<not> trs_outermost_terminates R \<longleftrightarrow>
+    (\<exists>ts. \<forall>i. outermost_step R (ts i) (ts (Suc i)))"
   by (simp add: trs_outermost_terminates_def no_infinite_steps_def)
 end

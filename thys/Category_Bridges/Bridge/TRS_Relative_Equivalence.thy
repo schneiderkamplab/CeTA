@@ -2,32 +2,58 @@ theory TRS_Relative_Equivalence
   imports Category_Properties.TRS_Relative_Properties Rewriting_Sequence_Equivalence TRS_Representation
 begin
 
+lemma ranked_standard_finite_steps_iff:
+  "finite_steps (\<lambda>u v. arity_correct A u \<and> arity_correct A v \<and> fo_step A R u v) s t
+    \<longleftrightarrow> (to_term s,to_term t) \<in> (sig_step (to_signature A) (rstep (to_rules R)))^*"
+proof -
+  interpret step_translation to_term from_term
+    "\<lambda>u v. arity_correct A u \<and> arity_correct A v \<and> fo_step A R u v"
+    "sig_step (to_signature A) (rstep (to_rules R))"
+    by unfold_locales (simp_all only: from_to to_from ranked_standard_step_iff)
+  show ?thesis by (rule finite_steps_iff)
+qed
+
+lemma ranked_relative_step_iff:
+  "(\<exists>u v.
+      finite_steps (\<lambda>x y. arity_correct A x \<and> arity_correct A y \<and> fo_step A S x y) s u \<and>
+      (arity_correct A u \<and> arity_correct A v \<and> fo_step A R u v) \<and>
+      finite_steps (\<lambda>x y. arity_correct A x \<and> arity_correct A y \<and> fo_step A S x y) v t)
+    \<longleftrightarrow> (to_term s,to_term t) \<in>
+      relto (sig_step (to_signature A) (rstep (to_rules R)))
+        (sig_step (to_signature A) (rstep (to_rules S)))"
+  unfolding ranked_standard_finite_steps_iff
+  unfolding ranked_standard_step_iff
+  by (auto; metis to_from)
+
 lemma standard_finite_steps_iff:
-  "finite_steps (fo_step A R) s t \<longleftrightarrow>
+  assumes problem: "trs_problem A R"
+  shows "finite_steps (fo_step A R) s t \<longleftrightarrow>
     (to_term s,to_term t) \<in> (sig_step (to_signature A) (rstep (to_rules R)))^*"
 proof -
   interpret step_translation to_term from_term "fo_step A R"
     "sig_step (to_signature A) (rstep (to_rules R))"
-    by unfold_locales (simp_all add: standard_step_iff)
+    by unfold_locales (simp_all add: standard_step_iff[OF problem])
   show ?thesis by (rule finite_steps_iff)
 qed
 
 lemma relative_step_iff:
-  "relative_step A R S s t \<longleftrightarrow> (to_term s,to_term t) \<in>
+  assumes strict: "trs_problem A R" and weak: "trs_problem A S"
+  shows "relative_step A R S s t \<longleftrightarrow> (to_term s,to_term t) \<in>
     relto (sig_step (to_signature A) (rstep (to_rules R)))
       (sig_step (to_signature A) (rstep (to_rules S)))"
-  unfolding relative_step_def standard_finite_steps_iff standard_step_iff
+  unfolding relative_step_def standard_finite_steps_iff[OF weak] standard_step_iff[OF strict]
   by (auto; metis to_from)
 
 theorem trs_relative_terminates_iff_signature:
-  "trs_relative_terminates A R S \<longleftrightarrow>
+  assumes problem: "relative_problem A R S"
+  shows "trs_relative_terminates A R S \<longleftrightarrow>
     SN_rel (sig_step (to_signature A) (rstep (to_rules R)))
       (sig_step (to_signature A) (rstep (to_rules S)))"
 proof -
   interpret step_translation to_term from_term "relative_step A R S"
     "relto (sig_step (to_signature A) (rstep (to_rules R)))
       (sig_step (to_signature A) (rstep (to_rules S)))"
-    by unfold_locales (simp_all add: relative_step_iff)
+    by unfold_locales (use problem in \<open>simp_all add: relative_step_iff relative_problem_def\<close>)
   show ?thesis by (simp only: trs_relative_terminates_def termination_iff SN_rel_defs)
 qed
 
@@ -55,17 +81,16 @@ definition relative_extension_condition where
     (\<forall>l r. (l,r) \<in> to_rules S \<longrightarrow> vars_term r \<subseteq> vars_term l)"
 
 lemma ordinary_relative_implies_ranked:
-  "SN_rel (rstep (to_rules R)) (rstep (to_rules S)) \<Longrightarrow> trs_relative_terminates A R S"
+  assumes sn: "SN_rel (rstep (to_rules R)) (rstep (to_rules S))"
+  shows "trs_relative_terminates A R S"
 proof -
-  have weak: "(sig_step (to_signature A) (rstep (to_rules S)))^* \<subseteq> (rstep (to_rules S))^*"
-    by (rule rtrancl_mono) (auto simp: sig_step_def)
-  have sub: "relto (sig_step (to_signature A) (rstep (to_rules R)))
-    (sig_step (to_signature A) (rstep (to_rules S))) \<subseteq>
-    relto (rstep (to_rules R)) (rstep (to_rules S))"
-    using weak unfolding sig_step_def by blast
-  show "SN_rel (rstep (to_rules R)) (rstep (to_rules S)) \<Longrightarrow> trs_relative_terminates A R S"
-    unfolding trs_relative_terminates_iff_signature SN_rel_defs
-    by (rule SN_subset[OF _ sub])
+  have "SN_rel {(s,t). fo_step A R s t} {(s,t). fo_step A S s t}"
+    by (rule relative_direct_simulation[OF sn, where f=to_term])
+      (auto intro: fo_step_imp_rstep)
+  then show ?thesis
+    unfolding trs_relative_terminates_def no_infinite_steps_def relative_step_def
+      finite_steps_relation SN_rel_defs SN_defs
+    by blast
 qed
 
 theorem trs_relative_terminates_iff:
@@ -79,7 +104,7 @@ proof
     using problem correct_rules unfolding relative_problem_def by blast+
   have restricted: "SN_rel (sig_step (to_signature A) (rstep (to_rules R)))
     (sig_step (to_signature A) (rstep (to_rules S)))"
-    using sn by (simp add: trs_relative_terminates_iff_signature)
+    using sn by (simp add: trs_relative_terminates_iff_signature[OF problem])
   from extension show "SN_rel (rstep (to_rules R)) (rstep (to_rules S))"
     unfolding relative_extension_condition_def
   proof

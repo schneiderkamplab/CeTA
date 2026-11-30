@@ -9,7 +9,7 @@ theorem trs_conditional_integrated_ordinary_YES:
   assumes rules: "set Rs = to_conditional_rules R"
     and accepted: "certify_integrated_cert_problem False (CTRS_input Rs)
       Termination (Decision True) certificate = Certified"
-  shows "trs_conditional_terminates A R"
+  shows "trs_conditional_terminates R"
 proof -
   have "SN (Conditional_Rewriting.cstep (to_conditional_rules R))"
     using certify_integrated_cert_problem_sound[OF accepted]
@@ -32,7 +32,7 @@ theorem trs_conditional_integrated_operational_YES:
   assumes rules: "set Rs = to_conditional_rules R"
     and accepted: "certify_integrated_cert_problem False (CTRS_input Rs)
       Termination (Decision True) (Inl (Quasi_Reductive_Proof p)) = Certified"
-  shows "trs_conditional_operationally_terminates A R"
+  shows "trs_conditional_operationally_terminates R"
 proof -
   have "quasi_reductive (set Rs)"
     by (rule check_quasi_reductive_proof_sound[OF tp_rbt_impl dpp_rbt_impl
@@ -45,7 +45,7 @@ qed
 theorem trs_conditional_erasure_ordinary_YES:
   assumes rules: "set Rs = to_conditional_rules R"
     and accepted: "check_conditional_erasure tp_impl dpp_impl Rs p"
-  shows "trs_conditional_terminates A R"
+  shows "trs_conditional_terminates R"
   using check_conditional_erasure_sound[OF tp_rbt_impl dpp_rbt_impl accepted]
   by (simp add: rules conditional_ordinary_termination_transfer)
 
@@ -54,7 +54,7 @@ theorem trs_conditional_serialized_operational_YES:
     and parsed: "parse_combined_integrated_cert_problem None None None text =
       Right (CTRS_input Rs, Termination, Decision True, Inl (Quasi_Reductive_Proof p))"
     and accepted: "certify_proof_integrated False None None None text = Certified"
-  shows "trs_conditional_operationally_terminates A R"
+  shows "trs_conditional_operationally_terminates R"
 proof -
   have "certify_integrated_cert_problem False (CTRS_input Rs) Termination
       (Decision True) (Inl (Quasi_Reductive_Proof p)) = Certified"
@@ -67,7 +67,7 @@ theorem trs_conditional_serialized_ordinary_YES:
     and parsed: "parse_combined_integrated_cert_problem None None None text =
       Right (CTRS_input Rs, Termination, Decision True, certificate)"
     and accepted: "certify_proof_integrated False None None None text = Certified"
-  shows "trs_conditional_terminates A R"
+  shows "trs_conditional_terminates R"
 proof -
   have "certify_integrated_cert_problem False (CTRS_input Rs) Termination
       (Decision True) certificate = Certified"

@@ -10,9 +10,9 @@ fun conditional_phase :: "('f,'v) conditional_goal \<Rightarrow> nat" where
 
 lemma evaluation_order:
   assumes order: "quasi_decreasing_order (to_conditional_rules R) S"
-    and inf: "conditional_inference A R g gs"
+    and inf: "conditional_inference R g gs"
     and index: "i < length gs"
-    and prefix: "\<And>j. j<i \<Longrightarrow> conditional_success A R (gs!j)"
+    and prefix: "\<And>j. j<i \<Longrightarrow> conditional_success R (gs!j)"
   shows "(conditional_source g,conditional_source (gs!i)) \<in> S \<or>
     (conditional_source g = conditional_source (gs!i) \<and>
       conditional_phase (gs!i) < conditional_phase g)"
@@ -21,10 +21,10 @@ proof cases
   case (reflexive s)
   with index show ?thesis by simp
 next
-  case (transitive s u t)
+  case (transitive s t u)
   have cases: "i=0 \<or> i=1" using index transitive by auto
   have first: "i=1 \<Longrightarrow> (to_term s,to_term u) \<in> cstep (to_conditional_rules R)"
-    using prefix[of 0] conditional_success_embedding[of A R "CStep s u"] transitive by simp
+    using prefix[of 0] conditional_success_embedding[of R "CStep s u"] transitive by simp
   have subset: "cstep (to_conditional_rules R) \<subseteq> S"
     using order unfolding quasi_decreasing_order_def by blast
   have smaller: "i=1 \<Longrightarrow> (to_term s,to_term u) \<in> S"
@@ -72,7 +72,7 @@ qed
 
 theorem conditional_operational_termination_transfer:
   assumes "quasi_decreasing (to_conditional_rules R)"
-  shows "trs_conditional_operationally_terminates A R"
+  shows "trs_conditional_operationally_terminates R"
 proof -
   obtain S where order: "quasi_decreasing_order (to_conditional_rules R) S"
     using assms by (auto simp: quasi_decreasing_def)
@@ -80,16 +80,16 @@ proof -
   let ?W = "inv_image (S^-1 <*lex*> less_than) ?F"
   have wf: "wf ?W" using order
     by (intro wf_inv_image wf_lex_prod; auto simp: quasi_decreasing_order_def SN_iff_wf)
-  have sub: "{(h,g). conditional_evaluation_step A R g h} \<subseteq> ?W"
+  have sub: "{(h,g). conditional_evaluation_step R g h} \<subseteq> ?W"
   proof (rule subsetI)
-    fix x assume "x \<in> {(h,g). conditional_evaluation_step A R g h}"
-    then obtain g h gs i where x: "x=(h,g)" and inf: "conditional_inference A R g gs"
-      and idx: "i < length gs" and pre: "\<And>j. j<i \<Longrightarrow> conditional_success A R (gs!j)"
+    fix x assume "x \<in> {(h,g). conditional_evaluation_step R g h}"
+    then obtain g h gs i where x: "x=(h,g)" and inf: "conditional_inference R g gs"
+      and idx: "i < length gs" and pre: "\<And>j. j<i \<Longrightarrow> conditional_success R (gs!j)"
       and h: "h=gs!i" by (auto simp: conditional_evaluation_step_def)
     from evaluation_order[OF order inf idx pre] show "x \<in> ?W"
       by (auto simp: x h inv_image_def lex_prod_def)
   qed
-  have "wf {(h,g). conditional_evaluation_step A R g h}"
+  have "wf {(h,g). conditional_evaluation_step R g h}"
     by (rule wf_subset[OF wf sub])
   then show ?thesis
     by (simp add: trs_conditional_operationally_terminates_def no_infinite_steps_def

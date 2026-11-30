@@ -5,7 +5,7 @@ text \<open>Operational termination excludes infinite branches of ordered proof
 attempts. This includes evaluation of conditions that never return. Quantification
 is over all goals on arbitrary terms, not only ground terms or successful goals.\<close>
 definition trs_conditional_operationally_terminates ::
-  "'f arity \<Rightarrow> ('f,'v) conditional_rule set \<Rightarrow> bool" where
-  "trs_conditional_operationally_terminates A R \<longleftrightarrow>
-    no_infinite_steps (conditional_evaluation_step A R)"
+  "('f,'v) conditional_rule set \<Rightarrow> bool" where
+  "trs_conditional_operationally_terminates R \<longleftrightarrow>
+    no_infinite_steps (conditional_evaluation_step R)"
 end

@@ -17,17 +17,17 @@ fun arity_correct :: "'f arity \<Rightarrow> ('f, 'v) fo_term \<Rightarrow> bool
 | "arity_correct A (SFun f ts) = (A f = length ts \<and> list_all (arity_correct A) ts)"
 
 text \<open>A correct substitution maps every variable to a signature-correct term.\<close>
-definition correct_substitution ::
+definition substitution_correct ::
   "'f arity \<Rightarrow> ('w \<Rightarrow> ('f, 'v) fo_term) \<Rightarrow> bool" where
-  "correct_substitution A s \<longleftrightarrow> (\<forall>x. arity_correct A (s x))"
+  "substitution_correct A s \<longleftrightarrow> (\<forall>x. arity_correct A (s x))"
 
 text \<open>A correct context respects the signature at every node outside its hole.\<close>
-fun correct_context ::
+fun context_correct ::
   "'f arity \<Rightarrow> ('f, 'v) fo_context \<Rightarrow> bool" where
-  "correct_context A SHole = True"
-| "correct_context A (SMore f ls C rs) =
+  "context_correct A SHole = True"
+| "context_correct A (SMore f ls C rs) =
     (A f = length ls + 1 + length rs \<and>
-     list_all (arity_correct A) ls \<and> correct_context A C \<and>
+     list_all (arity_correct A) ls \<and> context_correct A C \<and>
      list_all (arity_correct A) rs)"
 
 text \<open>A problem consists of finitely many signature-correct pairs. In
@@ -39,14 +39,14 @@ where
     (\<forall>(l,r)\<in>R. arity_correct A l \<and> arity_correct A r)"
 
 text \<open>A rewrite step is a rule instance in an arbitrary signature-correct
-context. Both endpoints and all substitution images respect the signature.\<close>
+context, using a substitution whose images respect the signature. For a valid
+TRS problem, both endpoints consequently respect the signature.\<close>
 definition fo_step ::
   "'f arity \<Rightarrow> ('f,'v) rewriting_rules \<Rightarrow> ('f, 'v) fo_term \<Rightarrow> ('f, 'v)
     fo_term \<Rightarrow> bool" where
   "fo_step A R s t \<longleftrightarrow>
-    arity_correct A s \<and> arity_correct A t \<and>
-    (\<exists>l r C sigma. (l,r) \<in> R \<and> correct_context A C \<and>
-      correct_substitution A sigma \<and>
+    (\<exists>l r C sigma. (l,r) \<in> R \<and> context_correct A C \<and>
+      substitution_correct A sigma \<and>
       s = fo_plug C (fo_subst sigma l) \<and>
       t = fo_plug C (fo_subst sigma r))"
 

@@ -78,7 +78,7 @@ theorem conditional_checked_ordinary_NO:
     and guards: "list_all (ranked_ordinary_guard (to_signature A) Rs) ps"
     and progress: "has_rewrite ps"
     and sub: "\<forall>x. funas_term (conditional_substitution xs x) \<subseteq> to_signature A"
-  shows "\<not> trs_conditional_terminates A R"
+  shows "\<not> trs_conditional_terminates R"
 proof -
   have trace: "check_conditional_trace Rs s (s \<cdot> conditional_substitution xs) ps"
     using accepted by (simp add: conditional_check_rewrite_loop_def check_conditional_loop_def)

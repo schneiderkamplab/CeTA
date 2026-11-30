@@ -100,7 +100,7 @@ next
       (sig_step (to_signature A) (Trs.rstep (set Ss)))"
       by (rule relative_signature_nontermination_mono[OF signature])
     then show ?thesis using False
-      by (simp add: strict weak trs_relative_terminates_iff_signature)
+      by (simp add: strict weak trs_relative_terminates_iff_signature[OF problem])
   qed
 qed
 

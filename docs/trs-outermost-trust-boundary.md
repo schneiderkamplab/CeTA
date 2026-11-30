@@ -26,58 +26,49 @@ Read the [shared terms and signatures](../thys/Category_Specifications/TRS_Spec_
 then the [concrete and serialized checker bridge](../thys/Category_Bridges/Outermost_Integrated/TRS_Outermost_Integrated.thy).
 The standalone specification imports only shared specifications and HOL.
 
-A ranked signature assigns each permitted symbol one arity. Terms are finite
-first-order trees; substitutions map variables to signature-correct terms.
-`trs_problem A R` requires finite signature-correct rule pairs. It does not require a constant symbol. Contexts have
-one hole. `outermost_above` checks each strict ancestor of that hole for absence
-of a matching rule left side. `outermost_step` contracts one rule instance in
-such a context, with signature-correct endpoints.
+Terms are arbitrary finite first-order trees. Substitutions map variables to
+arbitrary terms, and contexts have one hole. `outermost_above` checks each strict
+ancestor of that hole for absence of a matching rule left side. `outermost_step`
+contracts one rule instance in such a context. None of these predicates has an
+arity parameter or correctness guard. `trs_problem A R` remains a separate
+predicate for finite, signature-correct input rule pairs.
 
-`trs_outermost_terminates A R` is the absence of an infinite sequence of these
+`trs_outermost_terminates R` is the absence of an infinite sequence of these
 steps. `trs_outermost_nontermination_iff` exposes the corresponding infinite
 sequence. Examples include empty rules, a terminating reduction, self-loops,
-blocked and permitted below-root reductions, nonground substitutions, variable
-left sides, arity mismatch and signatures without constants.
+blocked and permitted below-root reductions, variable left sides, signatures
+without constants, and steps with malformed instances, contexts or targets.
 
 ## Exact theorem boundary
 
-`outermost_step_iff` preserves and reflects steps under the shared explicit
-term, substitution, context and rule translations, assuming `trs_problem A R`.
-Endpoint arity correctness follows from the shared
-`trs_problem_instance_arity_correct` theorem; it is not repeated in the step
-definition.
-`trs_outermost_terminates_iff_signature`, under the same validity premise, states:
+`outermost_step_iff` preserves and reflects unrestricted steps under the shared
+explicit term, substitution, context and rule translations. It has no input
+validity or signature premise. `trs_outermost_terminates_iff` states:
 
 ```
-trs_outermost_terminates A R <->
-  SN (sig_step (to_signature A)
-       (ostep (fst ` to_rules R) (to_rules R)))
+trs_outermost_terminates R <->
+  SN (ostep (fst ` to_rules R) (to_rules R))
 ```
 
-`trs_outermost_nonterminates_iff_signature` gives the negated equivalence.
-The signature restriction is intentional. Existing unrestricted Outermost
-signature-extension results require well-formed rules and quasi-left-linearity;
-those are not assumptions of this category and are not imposed on its spec.
+`trs_outermost_nonterminates_iff` gives the negated equivalence. These results
+hold for arbitrary symbol and variable types, without rule-shape, finiteness,
+left-linearity, groundness or constant-symbol hypotheses.
 
-`trs_outermost_integrated_YES` requires `trs_problem A R`, exact translated rules and acceptance
+`trs_outermost_integrated_YES` requires exact translated rules and acceptance
 by `certify_integrated_cert_problem False` of an Outermost termination claim.
-It concludes the canonical property, for every concrete integrated YES proof
-family. Restricting the checker's terminating relation to the declared signature
-needs no extra assumption. Concrete module contracts are discharged.
+It concludes the canonical property for every concrete integrated YES proof
+family. Concrete module contracts are discharged.
 
-`trs_outermost_integrated_NO` uses the same problem validity, exact rules and assumption-free
-acceptance of a **direct loop** certificate. Its finite witness premises require
-all symbols and arities in the start term, sequence result terms, substitution
-images and loop context to belong to the declared signature. The loop bridge
-proves that every iteration stays in that signature and gives an infinite
-Outermost sequence there. These premises are checked by the bound runtime
-interface; they are not assumed signature-extension principles. No rule-shape,
-left-linearity, groundness or constant-symbol hypothesis is added.
+`trs_outermost_integrated_NO` requires exact rules and assumption-free
+acceptance of a **direct loop** certificate. The native loop checker already
+proves unrestricted nontermination, so neither input validity nor witness
+signature closure is a premise of this canonical bridge. The loop theory retains
+its separate, proved signature-closure lemmas for ranked relations.
 
 `trs_outermost_serialized_YES` and `trs_outermost_serialized_NO` compose those
 results with `parse_combined_integrated_cert_problem None None None` and
-`certify_proof_integrated False None None None`. Exact parsed input and the NO
-witness checks remain explicit. There are no abstract checker-module premises.
+`certify_proof_integrated False None None None`. Exact parsed input remains
+explicit. There are no abstract checker-module premises.
 
 The bound NO interface currently accepts only direct loops. Other NO proof
 families are rejected, even if bare CeTA accepts them. The existing loop checker
@@ -89,7 +80,9 @@ not changes to the canonical semantics or completeness claims.
 Ferrum's `cert check-outermost` binds the original ARI rules, declared signature,
 category and answer to an exact CPF Outermost obligation. Weak rules, strategy
 flags, normal-form flags, malformed fields and unknown declarations are rejected.
-NO additionally checks the finite witness premises above. The independent replay
+NO additionally checks the signature of the start term, sequence result terms,
+substitution images and loop context. This unchanged runtime policy is stricter
+than the premises needed by the unrestricted mathematical bridge. The independent replay
 audit checks original rules and strategy; a separate witness audit checks all
 loop symbols and context arities. Quoted symbol names are normalized consistently.
 
@@ -114,8 +107,9 @@ Build with `make isabelle-outermost-integrated`: the lightweight specification,
 `Category_Outermost_Bridge` and `Category_Outermost_Integrated` are separate
 sessions with admissions disabled. [Evidence receipt](data/outermost-review-20261108.json).
 
-Fresh protected replay retains **207/207 roots: 27 YES and 180 NO**. Every source
-binding, repeated unified-checker call and guidance authorization passes.
+The historical November 8 protected replay retained **207/207 roots: 27 YES and 180 NO**. Every source
+binding, repeated unified-checker call and guidance authorization passed. This
+replay has not been rerun for the unrestricted specification revision.
 All 279 category inputs pass preflight; 25 binding cases, 28 Rust Outermost
 tests, 37 existing Python audit/harness tests and three independent witness-audit
 tests pass. All 180 replayed loops pass the independent signature audit.

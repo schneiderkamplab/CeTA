@@ -7,41 +7,39 @@ text \<open>The category uses explicit False substitution mode, arbitrary rule
 pairs, and no weak rules. No normal-form-substitution equivalence premise is needed.\<close>
 
 theorem trs_innermost_integrated_decision:
-  assumes problem: "trs_problem A R"
-    and rules: "set Rs = to_rules R"
+  assumes rules: "set Rs = to_rules R"
     and accepted: "certify_integrated_cert_problem False
       (Inn_TRS_input (Innermost False) Rs []) Termination (Decision b) certificate = Certified"
-  shows "b \<longleftrightarrow> trs_innermost_terminates A R"
+  shows "b \<longleftrightarrow> trs_innermost_terminates R"
   using certify_integrated_cert_problem_sound[OF accepted]
   by (simp add: desired_property_def SN_qrel_def rules
-      trs_innermost_terminates_iff[OF problem infinite_UNIV_listI] irstep_def)
+      trs_innermost_terminates_iff irstep_def)
 
 corollary trs_innermost_integrated_YES:
-  "trs_problem A R \<Longrightarrow> set Rs = to_rules R \<Longrightarrow>
+  "set Rs = to_rules R \<Longrightarrow>
    certify_integrated_cert_problem False (Inn_TRS_input (Innermost False) Rs [])
      Termination (Decision True) certificate = Certified \<Longrightarrow>
-   trs_innermost_terminates A R"
+   trs_innermost_terminates R"
   using trs_innermost_integrated_decision[where b=True] by blast
 
 corollary trs_innermost_integrated_NO:
-  "trs_problem A R \<Longrightarrow> set Rs = to_rules R \<Longrightarrow>
+  "set Rs = to_rules R \<Longrightarrow>
    certify_integrated_cert_problem False (Inn_TRS_input (Innermost False) Rs [])
      Termination (Decision False) certificate = Certified \<Longrightarrow>
-   \<not> trs_innermost_terminates A R"
+   \<not> trs_innermost_terminates R"
   using trs_innermost_integrated_decision[where b=False] by blast
 
 theorem trs_innermost_serialized_decision:
-  assumes problem: "trs_problem A R"
-    and rules: "set Rs = to_rules R"
+  assumes rules: "set Rs = to_rules R"
     and parsed: "parse_combined_integrated_cert_problem None None None text =
       Right (Inn_TRS_input (Innermost False) Rs [], Termination, Decision b, certificate)"
     and accepted: "certify_proof_integrated False None None None text = Certified"
-  shows "b \<longleftrightarrow> trs_innermost_terminates A R"
+  shows "b \<longleftrightarrow> trs_innermost_terminates R"
 proof -
   have "certify_integrated_cert_problem False (Inn_TRS_input (Innermost False) Rs [])
       Termination (Decision b) certificate = Certified"
     by (rule integrated_serialized_acceptance[OF parsed accepted])
-  then show ?thesis by (rule trs_innermost_integrated_decision[OF problem rules])
+  then show ?thesis by (rule trs_innermost_integrated_decision[OF rules])
 qed
 
 ML \<open>

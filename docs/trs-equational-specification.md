@@ -32,16 +32,25 @@ set is infinite in general: it describes the theory, not additional input rules.
 
 `equational_axioms FA FC` contains both directions of associativity and all
 commutativity instances. `equational_conversion` is a finite sequence of the
-shared ranked rewrite steps using these equations. One `equational_step`
+shared rewrite steps using these equations. One `equational_step`
 consists of an equation conversion, one strict input-rule step, then another
 equation conversion. `trs_equational_terminates` excludes an infinite sequence
 of these steps. Infinite equation changes alone do not violate the property.
 `trs_equational_nontermination_iff` exposes the corresponding infinite sequence.
 
+The properties prove that equation steps and finite conversions preserve arity
+correctness in both directions. For `trs_problem A R`, the strict rewrite has
+correct endpoints, so the conversions before and after it also stay within the
+signature. `equational_step_ranked_iff` proves that adding endpoint checks to
+every constituent step leaves the complete relation unchanged for valid rules.
+Standalone conversions on malformed terms need not satisfy this restriction.
+No extra checks are added to the specification.
+
 The bridge reuses the existing term, substitution, context, signature and rule
 translations. `equational_axioms_translation` identifies the translated theory
 with IsaFoR's `AC_trs FA FC`. `equational_step_iff_ranked` proves preservation
-and reflection of individual steps. With `F = to_signature A`, the exact
+and reflection of individual steps under `trs_problem A R`. With
+`F = to_signature A` and the same assumption, the exact
 termination theorem `trs_equational_terminates_iff_ranked` states:
 
 ```
@@ -51,7 +60,7 @@ trs_equational_terminates A R FA FC =
 ```
 
 `trs_equational_nonterminates_iff_ranked` is its negation. These representation
-equivalences have no extra hypotheses. `equational_unrestricted_relation`
+equivalences require `trs_problem A R`, which follows from `equational_problem`. `equational_unrestricted_relation`
 identifies the native modulo relation with `relto (rstep R) (acrstep FA FC)`.
 `equational_termination_transfer` proves that unrestricted native termination
 implies the canonical ranked property. We do not assert a general unrestricted

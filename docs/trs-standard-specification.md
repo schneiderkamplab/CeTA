@@ -54,10 +54,10 @@ its negation. This avoids classifying an invalid input as nonterminating.
 - `correct_term_iff`: `arity_correct A t` iff
   `funas_term (to_term t)` is a subset of `to_signature A`. Contexts,
   substitutions and rule collections have corresponding translation lemmas.
-- `standard_step_iff`: `fo_step A R s t` iff
+- `standard_step_iff`: assuming `trs_problem A R`, `fo_step A R s t` iff
   `(to_term s, to_term t)` belongs to
   `sig_step (to_signature A) (rstep (to_rules R))`.
-- `trs_standard_terminates_iff_signature`: the canonical property iff
+- `trs_standard_terminates_iff_signature`: assuming `trs_problem A R`, the canonical property iff
   `SN (sig_step (to_signature A) (rstep (to_rules R)))`.
 - `trs_standard_terminates_iff`: assuming `trs_problem A R`, the
   canonical property iff `SN (rstep (to_rules R))`.
@@ -67,7 +67,7 @@ its negation. This avoids classifying an invalid input as nonterminating.
 - `trs_standard_nonterminates_iff`: under the same assumption, the negation
   of the canonical property iff `not SN (rstep (to_rules R))`.
 
-The signature-restricted equivalence has no additional assumptions. In the
+The signature-restricted equivalence has no assumptions beyond `trs_problem A R`. In the
 unrestricted equivalence, rule correctness provides the hypothesis of
 IsaFoR's `SN_sig_rstep_imp_SN_rstep`. In particular no constant, groundness,
 nonvariable-left-side, or variable-preservation assumption is added.

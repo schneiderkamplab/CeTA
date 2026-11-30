@@ -16,16 +16,16 @@ Human review is pending; no entry below records user approval.
 | Order | Category | Compiled connection | Assumptions and open coverage |
 | --- | --- | --- | --- |
 | 1 | [TRS Standard](trs-standard-specification.md) | Equivalence; YES and NO | Finite signature-correct rules; correct checker modules and exact Standard configuration. First review below. |
-| 2 | [TRS Innermost](trs-innermost-specification.md) | Equivalence; YES and NO | Same problem validity; unrestricted equivalence uses countable symbols and countably infinite variables. Checker variables are strings. Concrete strict review completed below. |
+| 2 | [TRS Innermost](trs-innermost-specification.md) | Equivalence; YES and NO | Unrestricted steps and termination; direct equivalence for arbitrary symbol and variable types. Input validity is separate. Concrete strict review completed below. |
 | 3 | [TRS Relative](trs-relative-specification.md) | Ranked equivalence; YES; checked NO | Unrestricted transfer remains conditional and is false in general. Direct ranked loops now bypass that condition using finite checked witness closure; other NO forms retain the extension guard. No unchecked semantic premise. |
-| 4 | [TRS Context-sensitive](trs-context-sensitive-trust-boundary.md) | Concrete and serialized bound YES/NO | All integrated YES families now have unrestricted soundness; the auxiliary extension conditions are discharged inside checker branches. Both answers cover containing declared signatures with no extra guard or unchecked module premise. |
+| 4 | [TRS Context-sensitive](trs-context-sensitive-trust-boundary.md) | Concrete and serialized bound YES/NO | All integrated YES families now have unrestricted soundness; the auxiliary extension conditions are discharged inside checker branches. The unrestricted symbol-map decision bridge explicitly binds native map keys to declared arities; no unchecked module premise remains. |
 | 5 | [SRS Standard](srs-specifications.md) | Equivalence; YES and NO through unary encoding | Concrete and serialized YES/NO compiled; per-rule shared-tail encoding and strict original-input binding checked. No extra signature or proof-family guard. See [review](srs-standard-trust-boundary.md). |
 | 6 | [SRS Relative](srs-specifications.md) | Equivalence; YES and NO through unary encoding | Concrete and serialized YES/NO compiled; shared-tail encoding in both partitions supplies variable preservation. No extra signature or proof-family guard. See [review](srs-relative-trust-boundary.md). |
 | 7 | [SRS Cycle](srs-specifications.md) | Equivalence; three NO checks | Concrete NO checks and strict original-input binding reviewed; alphabet projection proved, no unchecked semantic guard or oracle dependencies. NO-only coverage; no YES API. See [review](srs-cycle-trust-boundary.md). |
 | 8 | [Higher-order rewriting](higher-order-trust-boundary.md) | Typed equivalence; sixteen concrete YES and four NO checks | No unchecked semantic or checker-module premises. Typed meta-substitution in union with beta; finite declared-sort equivalence proved, strict original-input and answer binding. NO states checked category validity; native parsing and executable trust remain. |
-| 9 | [TRS Outermost](trs-outermost-trust-boundary.md) | Ranked equivalence; concrete and serialized YES/NO | No unchecked module or signature-extension premises. YES covers all concrete integrated proof families. NO accepts direct loops with checked source-signature witness closure; other NO families and variable-left-side loop certificates remain outside coverage. |
-| 10a | [TRS Conditional: operational](trs-conditional-specifications.md) | Ranked equivalence; concrete/serialized YES; native NO | Shared terms; no unchecked semantic/module premises. Quasi-reductive YES, rewrite-loop NO and call-cycle NO with checked signature guards. Call loops with nonempty substitutions are outside coverage. 122/122 retained. |
-| 10b | [TRS Conditional: ordinary](trs-conditional-specifications.md) | Ranked equivalence; concrete/serialized YES; native NO | Shared terms; no unchecked semantic/module premises. Ordinary erasure YES is separate from operational YES; NO uses checked ranked rewrite loops, including argument descent. 117/117 retained. |
+| 9 | [TRS Outermost](trs-outermost-trust-boundary.md) | Unrestricted equivalence; concrete and serialized YES/NO | No input-validity, module or signature-extension premises. YES covers all concrete integrated proof families. NO accepts direct loops; runtime witness-signature checks remain a stricter policy. Other NO families and variable-left-side loop certificates remain outside coverage. |
+| 10a | [TRS Conditional: operational](trs-conditional-specifications.md) | Unrestricted inference equivalence; concrete/serialized YES; native NO | Shared terms; no unchecked semantic/module premises. Quasi-reductive YES, rewrite-loop NO and call-cycle NO with checked signature guards. Call loops with nonempty substitutions are outside coverage. 122/122 retained. |
+| 10b | [TRS Conditional: ordinary](trs-conditional-specifications.md) | Unrestricted inference equivalence; concrete/serialized YES; native NO | Shared terms; no unchecked semantic/module premises. Ordinary erasure YES is separate from operational YES; NO uses checked ranked rewrite loops, including argument descent. 117/117 retained. |
 | 11 | [TRS Equational](trs-equational-specification.md) | Ranked equivalence; concrete and serialized YES/NO | Shared terms and separate A/C declarations; no unchecked semantic/module premises. YES uses native modulo termination. Actual NO dispatch uses ordinary nontermination and proved Standard signature transfer. Strict binding and 71/71 retention; no arbitrary modulo-only NO coverage claim. |
 
 The compiled inventory is in [definition inventory](../thys/Category_Specifications/ROOT)
@@ -71,9 +71,8 @@ need human review.
 ### Semantic hypotheses
 
 `trs_standard_terminates_iff_signature` proves correspondence to signature-restricted
-ordinary rewriting without extra hypotheses. `trs_standard_terminates_iff` and
-`trs_standard_nonterminates_iff` assume only `trs_problem A R`: infinite
-variables, finite rules and signature-correct rule sides. The proof invokes the
+ordinary rewriting under `trs_problem A R`. `trs_standard_terminates_iff` and
+`trs_standard_nonterminates_iff` assume only `trs_problem A R`: finite rules and signature-correct rule sides. The proof invokes the
 existing signature-extension theorem; it does not assume the equivalence it is
 meant to establish. There is no additional groundness, constant-symbol,
 nonvariable-left-side or RHS-variable-preservation requirement.
@@ -132,8 +131,8 @@ output-mode mismatch.
 The [Innermost trust-boundary review](trs-innermost-trust-boundary.md) records
 concrete integrated and serialized YES/NO soundness, with explicit `nfs=false`
 and certificate assumptions disabled. Concrete module obligations are proved;
-there is no additional rule-shape requirement. Countability is satisfied by the
-actual representation. Rust and independent replay gates enforce exact original
+there is no additional rule-shape requirement. Direct mathematical correspondence
+needs no signature or variable-cardinality premise. Rust and independent replay gates enforce exact original
 rules, category, strategy and decision. True and omitted root flags are rejected.
 Unverified parsing/comparison, executable provenance, runtime and inherited
 Isabelle oracles remain trusted, as for Standard. No human approval, production
@@ -154,9 +153,10 @@ artifact provenance and inherited Isabelle mechanisms remain trusted.
 ## 4. TRS Context-sensitive: declared-signature review
 
 The [concrete review](trs-context-sensitive-trust-boundary.md) preserves the
-canonical ranked specification and discharges the concrete checker modules.
+unrestricted symbol-map specification and discharges the concrete checker modules.
 ARI declarations and all replacement maps, including unused symbols, are now
-validated and bound to the CPF. NO transfers to the complete declared signature.
+validated and bound to the CPF. The bridge explicitly requires native map keys
+to use declared arities. NO transfers to the unrestricted symbol-map relation.
 All integrated CSR YES proof families now have unrestricted soundness. The new
 signature-extension theorem's rule conditions follow from the relevant checker
 branches. The signature-equality/proof-family guard has been removed. There is
@@ -195,24 +195,26 @@ there is no serialized Isabelle parser theorem or Cycle YES checker API.
 Fresh strict replay preserves all 200 protected NO roots with unchanged CeTA
 and guidance. The earlier six-category replay is separate evidence.
 
-## 9. TRS Outermost: ranked review completed
+## 9. TRS Outermost: unrestricted review
 
 The [review](trs-outermost-trust-boundary.md) gives exact correspondence to
-signature-restricted Outermost steps. YES restricts the concrete terminating
-relation; NO proves signature closure of direct loop iteration from finite,
-runtime-checked witness data. No left-linearity, variable-preservation or
-constant-symbol hypothesis is imposed on category inputs. Concrete module
-contracts are discharged and certificate assumptions disabled. Strict binding
-checks source declarations, rules, explicit strategy, decision and NO witness
-symbols/arities. Fresh replay retains 207/207 (27 YES, 180 NO) with unchanged
-CeTA and oracle. Other NO proof families remain a coverage limit; native parsing,
-execution and inherited oracle mechanisms remain trusted. Next: TRS Conditional.
+unrestricted Outermost steps and termination for arbitrary symbol and variable
+types. YES uses the concrete termination theorem; NO uses the native direct-loop
+nontermination theorem. Neither bridge requires input validity or witness
+signature closure. Concrete module contracts are discharged and certificate
+assumptions disabled. Runtime binding still checks source declarations, rules,
+explicit strategy, decision and NO witness symbols/arities; these checks are
+unchanged. The historical November 8 replay retained 207/207 (27 YES, 180 NO);
+it has not been rerun for this specification revision. Other NO proof families
+remain a coverage limit; native parsing, execution and inherited oracle
+mechanisms remain trusted.
 
 
 ## Conditional ordinary and operational review
 
-Both rows now have exact ranked preservation/reflection, concrete YES/NO
-connections, strict original-input binding and fresh replay. The
+Both rows have exact unrestricted inference preservation/reflection, concrete YES/NO
+connections and strict original-input binding. Ranked NO witnesses transfer
+by proved inclusion; the recorded replay predates the unrestricted revision. The
 [Conditional review](trs-conditional-specifications.md) states each theorem and
 finite guard. No failure-of-quasi-decreasingness assumption stands in for an
 infinite canonical evaluation. Call cycles are checked directly; nonempty

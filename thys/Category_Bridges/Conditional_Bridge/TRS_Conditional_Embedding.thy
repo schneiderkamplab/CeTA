@@ -13,7 +13,7 @@ fun conditional_goal_holds where
 | "conditional_goal_holds R (CReach s t) = ((to_term s,to_term t) \<in> (cstep R)^*)"
 
 lemma conditional_success_embedding:
-  assumes "conditional_success A R g"
+  assumes "conditional_success R g"
   shows "conditional_goal_holds (to_conditional_rules R) g"
   using assms
 proof (induct rule: conditional_success.induct)
@@ -23,7 +23,7 @@ proof (induct rule: conditional_success.induct)
     case (reflexive s)
     then show ?thesis by simp
   next
-    case (transitive s u t)
+    case (transitive s t u)
     have first: "(to_term s,to_term u) \<in> cstep (to_conditional_rules R)"
       using "derive" transitive by simp
     have rest: "(to_term u,to_term t) \<in> (cstep (to_conditional_rules R))^*"
@@ -47,17 +47,17 @@ proof (induct rule: conditional_success.induct)
 qed
 
 lemma conditional_step_embedding:
-  "conditional_step A R s t \<Longrightarrow>
+  "conditional_step R s t \<Longrightarrow>
     (to_term s,to_term t) \<in> cstep (to_conditional_rules R)"
-  using conditional_success_embedding[of A R "CStep s t"]
+  using conditional_success_embedding[of R "CStep s t"]
   by (simp add: conditional_step_def)
 
 theorem conditional_ordinary_termination_transfer:
   assumes "SN (cstep (to_conditional_rules R))"
-  shows "trs_conditional_terminates A R"
+  shows "trs_conditional_terminates R"
 proof (rule ccontr)
-  assume "\<not> trs_conditional_terminates A R"
-  then obtain ts where "\<forall>i. conditional_step A R (ts i) (ts (Suc i))"
+  assume "\<not> trs_conditional_terminates R"
+  then obtain ts where "\<forall>i. conditional_step R (ts i) (ts (Suc i))"
     by (auto simp: trs_conditional_nontermination_iff)
   then have "\<forall>i. (to_term (ts i),to_term (ts (Suc i))) \<in> cstep (to_conditional_rules R)"
     using conditional_step_embedding by blast

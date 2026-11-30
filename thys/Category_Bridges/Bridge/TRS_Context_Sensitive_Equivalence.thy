@@ -3,8 +3,8 @@ theory TRS_Context_Sensitive_Equivalence
     Rewriting_Sequence_Equivalence TRS_Representation CSR_Checker_Extensions.CSR_Innermost_Switch
 begin
 text \<open>The specification assigns positions to symbols. IsaFoR assigns
-positions to symbol/arity pairs. Only the declared arity matters on correct
-terms; values at other arities need not agree.\<close>
+positions to symbol/arity pairs. Direct correspondence lifts the symbol map
+to every arity. Checker bridges separately bind native maps to declared arities.\<close>
 definition from_replacement_map :: "'f arity \<Rightarrow> ('f \<times> nat \<Rightarrow> nat set) \<Rightarrow> 'f \<Rightarrow> nat set" where
   "from_replacement_map A mu f = mu (f,A f)"
 definition to_replacement_map :: "('f \<Rightarrow> nat set) \<Rightarrow> 'f \<times> nat \<Rightarrow> nat set" where
@@ -14,7 +14,7 @@ lemma replacement_map_roundtrip [simp]:
   by (rule ext) (simp add: from_replacement_map_def to_replacement_map_def)
 
 lemma permitted_context_iff:
-  assumes "correct_context A C"
+  assumes "context_correct A C"
   shows "permitted_context (from_replacement_map A mu) C \<longleftrightarrow>
     af_regarded_pos mu ((ctxt_apply_term (to_context C) t)) (hole_pos (to_context C))"
   using assms by (induct C) (auto simp: nth_append from_replacement_map_def to_signature_def)
@@ -56,84 +56,108 @@ next
     apply (rule exI[of _ s], rule exI[of _ t])
     using lr cond pos eq by (auto simp: rstep_r_p_s_def)
 qed
-lemma context_sensitive_step_iff:
-  assumes problem: "trs_problem A R"
-  shows "context_sensitive_step A (from_replacement_map A mu) R s t \<longleftrightarrow>
-    (to_term s, to_term t) \<in> sig_step (to_signature A) (csstep mu (to_rules R))"
+lemma permitted_context_iff_lifted:
+  "permitted_context mu C \<longleftrightarrow>
+    af_regarded_pos (to_replacement_map mu) (ctxt_apply_term (to_context C) t) (hole_pos (to_context C))"
+  by (induct C) (auto simp: nth_append to_replacement_map_def)
+
+lemma context_sensitive_step_iff_lifted:
+  "context_sensitive_step mu R s t \<longleftrightarrow>
+    (to_term s,to_term t) \<in> csstep (to_replacement_map mu) (to_rules R)"
 proof
-  assume step: "context_sensitive_step A (from_replacement_map A mu) R s t"
-  from step context_sensitive_step_arity_correct[OF problem step] obtain l r C sigma where
-    wf: "arity_correct A s" "arity_correct A t" and lr: "(l,r) \<in> R"
-    and ctxt: "correct_context A C"
-    and permitted: "permitted_context (from_replacement_map A mu) C"
-    and eq: "s = fo_plug C (fo_subst sigma l)"
-      "t = fo_plug C (fo_subst sigma r)"
+  assume "context_sensitive_step mu R s t"
+  then obtain l r C sigma where lr: "(l,r) \<in> R"
+    and act: "permitted_context mu C"
+    and eq: "s = fo_plug C (fo_subst sigma l)" "t = fo_plug C (fo_subst sigma r)"
     by (auto simp: context_sensitive_step_def)
-  have active: "af_regarded_pos mu ((ctxt_apply_term (to_context C) (to_term l \<cdot> to_substitution sigma))) (hole_pos (to_context C))"
-    using permitted permitted_context_iff[OF ctxt, where mu=mu and t="to_term l \<cdot> to_substitution sigma"] by blast
-  have "(to_term s, to_term t) \<in> csstep mu (to_rules R)"
+  show "(to_term s,to_term t) \<in> csstep (to_replacement_map mu) (to_rules R)"
     unfolding csstep_context_iff
     apply (rule exI[of _ "to_term l"], rule exI[of _ "to_term r"])
     apply (rule exI[of _ "to_context C"], rule exI[of _ "to_substitution sigma"])
-    using active eq lr by (auto simp: to_rules_def)
-  then show "(to_term s, to_term t) \<in> sig_step (to_signature A) (csstep mu (to_rules R))"
-    using wf by auto
+    using lr act eq permitted_context_iff_lifted by (auto simp: to_rules_def)
 next
-  assume step: "(to_term s, to_term t) \<in> sig_step (to_signature A) (csstep mu (to_rules R))"
-  then have wf: "funas_term (to_term s) \<subseteq> to_signature A"
-    "funas_term (to_term t) \<subseteq> to_signature A" and rs:
-    "(to_term s, to_term t) \<in> csstep mu (to_rules R)" by auto
-  from rs obtain l' r' C sigma where lr': "(l',r') \<in> to_rules R"
-    and eq: "to_term s = (ctxt_apply_term C (l' \<cdot> sigma))" "to_term t = (ctxt_apply_term C (r' \<cdot> sigma))"
-    and active: "af_regarded_pos mu ((ctxt_apply_term C (l' \<cdot> sigma))) (hole_pos C)"
+  assume "(to_term s,to_term t) \<in> csstep (to_replacement_map mu) (to_rules R)"
+  then obtain l' r' C sigma where lr': "(l',r') \<in> to_rules R"
+    and act: "af_regarded_pos (to_replacement_map mu) C\<langle>l' \<cdot> sigma\<rangle> (hole_pos C)"
+    and eq: "to_term s = C\<langle>l' \<cdot> sigma\<rangle>" "to_term t = C\<langle>r' \<cdot> sigma\<rangle>"
     unfolding csstep_context_iff by blast
-  from lr' obtain l r where lr: "(l,r) \<in> R" and l: "l' = to_term l" and r: "r' = to_term r"
-    by (auto simp: to_rules_def)
-  let ?sigma = "\<lambda>x. if x \<in> vars_term l' \<union> vars_term r' then sigma x else Var undefined"
-  have image: "\<And>x. funas_term (?sigma x) \<subseteq> to_signature A"
-    using wf unfolding eq by (auto simp: funas_term_subst)
-  have sub: "l' \<cdot> ?sigma = l' \<cdot> sigma" "r' \<cdot> ?sigma = r' \<cdot> sigma"
-    by (auto intro: term_subst_eq)
-  have ctxt: "correct_context A (from_context C)"
-    using wf(1) unfolding eq by simp
-  have subst: "correct_substitution A (from_substitution ?sigma)"
-    using image by (simp add: correct_substitution_iff)
-  have se: "s = fo_plug (from_context C) (fo_subst (from_substitution ?sigma) l)"
-    by (rule to_term_inj[THEN iffD1]) (use eq(1) sub(1) in \<open>simp add: l\<close>)
-  have te: "t = fo_plug (from_context C) (fo_subst (from_substitution ?sigma) r)"
-    by (rule to_term_inj[THEN iffD1]) (use eq(2) sub(2) in \<open>simp add: r\<close>)
-  have permitted: "permitted_context (from_replacement_map A mu) (from_context C)"
-    using active permitted_context_iff[OF ctxt, where mu=mu and t="l' \<cdot> sigma"] by simp
-  have wf': "arity_correct A s" "arity_correct A t" using wf by simp_all
-  show "context_sensitive_step A (from_replacement_map A mu) R s t"
-    unfolding context_sensitive_step_def using wf' ctxt subst lr se te permitted by blast
+  obtain l r where lr: "(l,r) \<in> R" and l: "l' = to_term l" and r: "r' = to_term r"
+    using lr' by (auto simp: to_rules_def)
+  have se: "s = fo_plug (from_context C) (fo_subst (from_substitution sigma) l)"
+    by (rule to_term_inj[THEN iffD1]) (use eq(1) in \<open>simp add: l\<close>)
+  have te: "t = fo_plug (from_context C) (fo_subst (from_substitution sigma) r)"
+    by (rule to_term_inj[THEN iffD1]) (use eq(2) in \<open>simp add: r\<close>)
+  have "permitted_context mu (from_context C)"
+    using act permitted_context_iff_lifted[of mu "from_context C" "l' \<cdot> sigma"] by simp
+  then show "context_sensitive_step mu R s t"
+    using lr se te unfolding context_sensitive_step_def by blast
 qed
 
-
-theorem trs_context_sensitive_terminates_iff:
-  assumes problem: "trs_problem A R"
-  shows "trs_context_sensitive_terminates A (from_replacement_map A mu) R \<longleftrightarrow>
-    SN (sig_step (to_signature A) (csstep mu (to_rules R)))"
+theorem trs_context_sensitive_terminates_iff_lifted:
+  "trs_context_sensitive_terminates mu R \<longleftrightarrow>
+    SN (csstep (to_replacement_map mu) (to_rules R))"
 proof -
-  interpret step_translation to_term from_term "context_sensitive_step A (from_replacement_map A mu) R"
-    "sig_step (to_signature A) (csstep mu (to_rules R))"
-    by unfold_locales (simp_all add: context_sensitive_step_iff[OF problem])
+  interpret step_translation to_term from_term "context_sensitive_step mu R"
+    "csstep (to_replacement_map mu) (to_rules R)"
+    by unfold_locales (simp_all add: context_sensitive_step_iff_lifted)
   show ?thesis by (simp only: trs_context_sensitive_terminates_def termination_iff)
 qed
-corollary trs_context_sensitive_nonterminates_iff:
-  assumes problem: "trs_problem A R"
-  shows "(\<not> trs_context_sensitive_terminates A (from_replacement_map A mu) R) \<longleftrightarrow>
-    \<not> SN (sig_step (to_signature A) (csstep mu (to_rules R)))"
-  by (simp add: trs_context_sensitive_terminates_iff[OF problem])
-corollary context_sensitive_step_iff_lifted:
-  assumes "trs_problem A R"
-  shows "context_sensitive_step A mu R s t \<longleftrightarrow>
-    (to_term s,to_term t) \<in> sig_step (to_signature A) (csstep (to_replacement_map mu) (to_rules R))"
-  using context_sensitive_step_iff[OF assms, where mu="to_replacement_map mu"] by simp
 
-corollary trs_context_sensitive_terminates_iff_lifted:
-  assumes "trs_problem A R"
-  shows "trs_context_sensitive_terminates A mu R \<longleftrightarrow>
-    SN (sig_step (to_signature A) (csstep (to_replacement_map mu) (to_rules R)))"
-  using trs_context_sensitive_terminates_iff[OF assms, where mu="to_replacement_map mu"] by simp
+lemma csstep_map_mono:
+  assumes maps: "\<And>f n i. i < n \<Longrightarrow> i \<in> mu (f,n) \<Longrightarrow> i \<in> nu (f,n)"
+  shows "csstep mu R \<subseteq> csstep nu R"
+proof -
+  have active: "\<And>C u. af_regarded_pos mu C\<langle>u\<rangle> (hole_pos C) \<Longrightarrow>
+    af_regarded_pos nu C\<langle>u\<rangle> (hole_pos C)"
+  proof -
+    fix C u
+    show "af_regarded_pos mu C\<langle>u\<rangle> (hole_pos C) \<Longrightarrow>
+      af_regarded_pos nu C\<langle>u\<rangle> (hole_pos C)"
+      by (induct C) (auto simp: nth_append intro: maps)
+  qed
+  show ?thesis
+  proof
+    fix st assume st: "st \<in> csstep mu R"
+    obtain s t where eq: "st = (s,t)" by (cases st) auto
+    show "st \<in> csstep nu R"
+      using st active unfolding eq csstep_context_iff by blast
+  qed
+qed
+
+lemma ranked_csstep_lift:
+  "sig_step (to_signature A) (csstep mu R) \<subseteq>
+    csstep (to_replacement_map (from_replacement_map A mu)) R"
+proof
+  fix st assume "st \<in> sig_step (to_signature A) (csstep mu R)"
+  then obtain s t l r C sigma where st: "st = (s,t)" and lr: "(l,r) \<in> R"
+    and wf: "funas_term s \<subseteq> to_signature A"
+    and act: "af_regarded_pos mu C\<langle>l \<cdot> sigma\<rangle> (hole_pos C)"
+    and eq: "s = C\<langle>l \<cdot> sigma\<rangle>" "t = C\<langle>r \<cdot> sigma\<rangle>"
+    by (auto simp: sig_step_def csstep_context_iff)
+  have ctxt: "context_correct A (from_context C)" using wf unfolding eq by simp
+  have permitted: "permitted_context (from_replacement_map A mu) (from_context C)"
+    using permitted_context_iff[OF ctxt, where mu=mu and t="l \<cdot> sigma"] act by simp
+  have active: "af_regarded_pos (to_replacement_map (from_replacement_map A mu))
+    C\<langle>l \<cdot> sigma\<rangle> (hole_pos C)"
+    using permitted permitted_context_iff_lifted[of "from_replacement_map A mu" "from_context C" "l \<cdot> sigma"] by simp
+  show "st \<in> csstep (to_replacement_map (from_replacement_map A mu)) R"
+    unfolding st csstep_context_iff using lr active eq by blast
+qed
+
+lemma declared_map_lift_subset:
+  assumes declared: "\<And>f n. map_of mu (f,n) \<noteq> None \<Longrightarrow> n = A f"
+  shows "csstep (to_replacement_map (from_replacement_map A (mu_of mu))) R \<subseteq> csstep (mu_of mu) R"
+proof (rule csstep_map_mono)
+  fix f n i
+  assume bound: "i < n" and active: "i \<in> to_replacement_map (from_replacement_map A (mu_of mu)) (f,n)"
+  show "i \<in> mu_of mu (f,n)"
+  proof (cases "map_of mu (f,n)")
+    case None
+    then show ?thesis using bound by (simp add: mu_of_def Let_def)
+  next
+    case (Some xs)
+    have "n = A f" by (rule declared) (simp add: Some)
+    then show ?thesis using active by (simp add: to_replacement_map_def from_replacement_map_def)
+  qed
+qed
 end

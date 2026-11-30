@@ -26,10 +26,14 @@ Then [TRS_Spec_Base.thy](TRS_Spec_Base.thy) adds ranked rewriting:
 
 - `arity`: a total function assigning each function symbol its number of
   arguments; zero denotes a constant, and the symbol type supplies the alphabet;
-- `arity_correct`, `correct_substitution`, and `correct_context`: membership
+- `arity_correct`, `substitution_correct`, and `context_correct`: membership
   in the chosen term universe;
 - `trs_problem`: finite, signature-correct rules;
 - `fo_step`: a rule instance in any signature-correct context.
+
+Innermost, Outermost and Context-sensitive define matching and their strategies directly on unrestricted terms.
+Their strategy, step and termination predicates have no arity parameter or
+correctness guards; `trs_problem` remains a separate input-validity predicate.
 
 The variable type is arbitrary. Cardinality requirements of a representation
 proof belong in the bridge, not in problem validity. LP term definitions reuse
@@ -63,6 +67,9 @@ meaning to relations outside valid inputs; this is not additional input coverage
 | Higher-order | [Higher_Order_Sorts_Spec.thy](Higher_Order_Sorts_Spec.thy) | `higher_order_declared_problem`; `higher_order_terminates_over_sorts` |
 
 Conditional rewriting first needs [TRS_Conditional_Spec_Base.thy](TRS_Conditional_Spec_Base.thy).
+Its inference rules use unrestricted terms, contexts and substitutions, with
+ordered reachability conditions. `conditional_problem` remains separate from
+success, evaluation, and ordinary or operational termination.
 It defines ordered condition goals, successful finite derivations and evaluation
 descent. Completed rewriting and potentially nonreturning evaluation are distinct
 relations, hence two category properties.

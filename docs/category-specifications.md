@@ -17,8 +17,9 @@ its validity predicate, and its final termination predicate.
 | [Category_Properties](../thys/Category_Properties/ROOT) | Derived properties, nontermination characterizations and proved examples | Specifications only |
 | [Category_Bridges](../thys/Category_Bridges/ROOTS) | IsaFoR representations, equivalences, checker connections and audits | Specifications/properties and the existing libraries |
 
-First-order categories share `fo_term`, `fo_subst`, `fo_context`, `fo_plug`,
-`trs_problem` and `fo_step`. SRS shares its word definitions; Higher-order shares
+First-order categories share `fo_term`, `fo_subst`, `fo_context`, `fo_plug` and
+`trs_problem`. Ranked ordinary rewriting uses `fo_step`; Innermost, Outermost and Context-sensitive define their
+strategies directly on unrestricted terms. SRS shares its word definitions; Higher-order shares
 its typed, binding-aware syntax. All rewriting categories use `no_infinite_steps`.
 Definitions do not import theorems or checker code. The former `standard_*`
 shared names were made category-neutral; the category-specific
@@ -80,6 +81,12 @@ AFP="$PWD/../CeTA-consolidated/target/consolidation-build/afp-source/thys" \
   -d thys -D thys/Category_Bridges
 ```
 
+After each specification change, verify the properties and all downstream bridge
+sessions with the full-directory build above. A successful build of
+`Category_Specifications` alone checks definitions, not the correspondence or
+checker-soundness theorems. The full build includes `Category_Properties` as a
+dependency; report any unfinished sessions explicitly.
+
 Use the same environment with `isabelle getenv ISABELLE_HOME_USER
 ISABELLE_HEAPS ISABELLE_HEAPS_SYSTEM ML_PLATFORM AFP` to inspect the effective
 configuration before a build. An absent cache requires a rebuild; do not copy
@@ -110,10 +117,12 @@ convention, also checking the terms in its conditions.
 | Categories | Effect on the bridge |
 | --- | --- |
 | TRS Standard | Signature extension and YES/NO connections need no variable-cardinality premise. |
-| TRS Innermost | The unrestricted equivalence explicitly requires countable symbols and countably infinite variables. The signature-restricted and `SN_on` equivalences have no cardinality requirement. Concrete checker variables are strings, so the requirement is proved in the bridge. |
+| TRS Innermost | Unrestricted steps and termination correspond directly to native innermost rewriting, for arbitrary symbol and variable types. No signature-extension or variable-cardinality premise is needed. |
 | TRS Relative | Finite checker signature lists must be contained in the total arity graph. The existing extension guard or checked ranked-loop witness remains necessary for NO; total arities do not invalidate the constants-only counterexample. |
-| TRS Context-sensitive | Concrete YES/NO connections cover the full arity. Generic NO transfers from the rule signature by inclusion; obsolete generic equality-based decision/YES statements are removed. |
-| TRS Outermost, Conditional ordinary/operational, Equational | Shared arities and validity predicates change; no variable-cardinality premise is added. |
+| TRS Context-sensitive | Direct unrestricted correspondence uses the lifted symbol map. Concrete decision/YES bridges bind native map keys to declared arities; NO transfers the ranked witness to unrestricted rewriting. |
+| TRS Outermost | Unrestricted steps and termination correspond directly to native outermost rewriting, for arbitrary symbol and variable types. Canonical YES and direct-loop NO bridges require no signature-validity premises. |
+| TRS Conditional ordinary/operational | Inference, success and ordered evaluation are unrestricted. Exact native correspondence uses the universal signature; checked ranked NO witnesses transfer by inclusion. |
+| TRS Equational | Shared arities and validity predicates change; no variable-cardinality premise is added. |
 | SRS Standard/Relative/Cycle, Higher-order, ITS, LP and LP with cut | Their own semantic definitions do not use the changed validity predicates; their sessions are included in the integration check. |
 
 The finite-variable examples in `TRS_Standard_Examples` check a nonempty valid
@@ -124,15 +133,17 @@ and proof changes do not change certificate formats or production executables.
 The shared properties theorem `trs_problem_arity_correct` extracts correctness
 of each rule side from problem validity and rule membership.
 `trs_problem_instance_arity_correct` extends this to both endpoints after a
-correct substitution and plugging into a correct context. Innermost, Outermost and
-Context-sensitive use this theorem instead of repeating endpoint checks in their step
-definitions. Their step and termination correspondence theorems explicitly
-assume `trs_problem A R`; the concrete Outermost checker corollaries now state
-that input-validity premise too.
+correct substitution and plugging into a correct context. Innermost, Outermost
+and Context-sensitive define their steps and termination on unrestricted terms;
+their direct correspondences do not need this arity-preservation theorem.
+Conditional inference also uses unrestricted terms, substitutions and contexts;
+ordinary and operational termination retain their distinct meanings.
 
 The Context-sensitive replacement map has type `'f ⇒ nat set`, with positions
 indexed from zero. Its pair-indexed IsaFoR representation is confined to the
-bridge, which selects the entry `(f, A f)` for each canonical symbol `f`.
+bridge. Direct equivalence repeats the symbol map at every arity. The concrete
+checker decision bridge binds explicit map keys to declared arities; the
+native default at other arities permits all existing positions.
 
 
 The [November 17 verification receipt](data/category-arity-variables-cleanup-20261117.json)

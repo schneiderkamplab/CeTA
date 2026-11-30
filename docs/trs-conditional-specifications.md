@@ -49,7 +49,9 @@ separately, not inserted into this input predicate.
 
 The inference rules are reflexive reachability, transitivity with a rewrite
 first, and a rule instance in an arbitrary context whose premises are its
-instantiated conditions in order. All instances respect the ranked signature.
+instantiated conditions in order. Terms, substitutions and contexts are unrestricted; the inference, success,
+step, evaluation and termination predicates have no arity parameter. Input
+validity remains separate.
 `conditional_success` is the least inductive closure of these rules: every
 premise must have a finite successful derivation. Circular reasoning cannot
 establish a rewrite step.
@@ -69,41 +71,44 @@ The rule `a -> b if a ->* b`, with distinct constants, supplies the strict
 counterexample: there are no successful rewrites, but condition evaluation
 repeats forever. Both claims are proved. Further examples cover empty ordinary and operational termination, a
 nonground loop over a signature without constants, a terminating guarded
-reduction below the root, and rejection of arity-mismatched starts. `unconditional_step_iff` proves that removing all
-conditions gives exactly the shared Standard relation, not a second definition
-of unconditional rewriting.
+reduction below the root, and permitted malformed contexts and condition
+instances. `standard_step_is_unconditional` embeds ranked Standard steps into
+the unrestricted unconditional fragment; equality with the ranked relation
+is no longer claimed.
 
 ## Review status and remaining obligations
 
 Build all three sessions with `make isabelle-conditional-integrated`.
-The specifications and examples compile independently in the lightweight
-`Category_Specifications` session. No human approval is implied by a build.
+The definitions compile in `Category_Specifications`; properties and examples
+compile separately in `Category_Properties`. No human approval is implied by a build.
 The separate Conditional review now connects both properties to concrete YES
 and NO checking. Human approval of the mathematical specification remains
 separate from the machine-checked proof and replay gates.
 
 ## Exact representation and checker connections
 
-[Ranked equivalence](../thys/Category_Bridges/Conditional_Bridge/TRS_Conditional_Ranked.thy)
+[Inference correspondence](../thys/Category_Bridges/Conditional_Bridge/TRS_Conditional_Ranked.thy)
 uses the existing term, substitution and context bijections. Conditional-rule
 translation preserves condition order. `conditional_inference_iff`,
-`conditional_success_iff`, `conditional_step_iff_ranked` and
-`conditional_evaluation_iff_ranked` prove preservation and reflection.
+`conditional_success_iff`, `conditional_step_iff_unrestricted` and
+`conditional_evaluation_iff_unrestricted` prove preservation and reflection.
 The two exact termination statements are:
 
 ```
-trs_conditional_terminates A R =
-  SN (ranked_cstep (to_signature A) (to_conditional_rules R))
+trs_conditional_terminates R =
+  SN (ranked_cstep UNIV (to_conditional_rules R))
 
-trs_conditional_operationally_terminates A R =
-  SN (ranked_conditional_evaluation (to_signature A) (to_conditional_rules R))
+trs_conditional_operationally_terminates R =
+  SN (ranked_conditional_evaluation UNIV (to_conditional_rules R))
 ```
 
 Negating either equality gives the corresponding nontermination equivalence.
-The native ranked relations enforce the signature at every inference and
-substitution. They are not silently replaced by unrestricted library `cstep`.
+The bridge retains its native ranked relations for finite witness proofs.
+The exact correspondences use `UNIV`, where all signature restrictions are
+vacuous. Proved inclusions transfer ranked successes and ordered evaluation
+steps into these unrestricted relations.
 The [embedding](../thys/Category_Bridges/Conditional_Bridge/TRS_Conditional_Embedding.thy)
-proves that unrestricted ordinary termination suffices for the ranked ordinary
+proves that unrestricted ordinary termination suffices for the unrestricted ordinary
 property. The [operational transfer](../thys/Category_Bridges/Conditional_Bridge/TRS_Conditional_Operational_Transfer.thy)
 proves that a quasi-decreasing order excludes infinite canonical evaluation.
 Neither soundness argument needs an unproved signature-extension theorem.
@@ -121,7 +126,8 @@ rewrite-loop checking, exact rules, finite signature guards, at least one
 rewrite, and signature-correct loop substitution images. Argument steps
 accumulate a context. Checked nested condition proofs are reflected into ranked
 successful derivations; the resulting contextual substitution loop supplies an
-infinite ranked rewrite sequence.
+infinite ranked rewrite sequence, which the proved inclusion transfers to the
+unrestricted canonical relation.
 
 The [operational NO bridge](../thys/Category_Bridges/Conditional_Integrated/TRS_Conditional_Operational_NO.thy)
 provides `conditional_checked_rewrite_loop_operational_NO` and
@@ -163,6 +169,9 @@ roots with unused declarations and two innermost child-state serializations.
 The failed replay remains preserved. This is a focused two-property gate, not a
 new combined replay of all earlier categories or a completeness claim.
 
+The November 8 replay figures above are historical; replay has not been rerun
+for the unrestricted specification revision.
+
 ## Remaining trust boundary
 
 There are no open semantic-equivalence, signature-extension or checker-module
@@ -180,7 +189,7 @@ meaning of the soundness conclusions; it does not make the prover or checker
 complete. The ranked/NO theorem audit reports no oracle dependencies. No new axiom or admitted proof is introduced. Generated checking
 logic, certificate formats and the unified executable remain unchanged.
 
-Build, oracle-dependency and source-hash evidence is recorded in the
+Historical build, oracle-dependency and source-hash evidence is recorded in the
 [completed review receipt](data/conditional-review-20261108.json); the earlier
 [specification milestone](data/conditional-specifications-20261108.json) remains
 historical evidence. See the [review register](category-assumptions-review.md)

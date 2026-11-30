@@ -1,5 +1,5 @@
 theory TRS_Representation
-  imports Category_Specifications.TRS_Spec_Base TRS.Signature_Extension
+  imports Category_Properties.TRS_Properties TRS.Signature_Extension
 begin
 
 text \<open>The translations are structural bijections. The signature graph
@@ -44,25 +44,40 @@ lemma translate_plug [simp]:
 lemma correct_term_iff [simp]:
   "arity_correct A t \<longleftrightarrow> funas_term (to_term t) \<subseteq> to_signature A"
   by (induct t) (auto simp: to_signature_def list_all_iff)
-lemma correct_context_iff [simp]:
-  "correct_context A C \<longleftrightarrow> funas_ctxt (to_context C) \<subseteq> to_signature A"
+lemma context_correct_iff [simp]:
+  "context_correct A C \<longleftrightarrow> funas_ctxt (to_context C) \<subseteq> to_signature A"
   by (induct C) (auto simp: to_signature_def list_all_iff)
-lemma correct_substitution_iff:
-  "correct_substitution A sigma \<longleftrightarrow>
+lemma substitution_correct_iff:
+  "substitution_correct A sigma \<longleftrightarrow>
    (\<forall>x. funas_term (to_substitution sigma x) \<subseteq> to_signature A)"
-  by (simp add: correct_substitution_def to_substitution_def)
+  by (simp add: substitution_correct_def to_substitution_def)
 lemma correct_rules:
   "trs_problem A R \<Longrightarrow> funas_trs (to_rules R) \<subseteq> to_signature A"
   by (fastforce simp: trs_problem_def to_rules_def funas_trs_def funas_rule_def)
 
+lemma fo_step_imp_rstep:
+  assumes "fo_step A R s t"
+  shows "(to_term s,to_term t) \<in> rstep (to_rules R)"
+proof -
+  from assms obtain l r C sigma where lr: "(l,r) \<in> R"
+    and eq: "s = fo_plug C (fo_subst sigma l)" "t = fo_plug C (fo_subst sigma r)"
+    unfolding fo_step_def by blast
+  show ?thesis
+    unfolding eq
+    apply (simp only: translate_plug translate_subst)
+    apply (rule rstep.rstep[where C="to_context C" and \<sigma>="to_substitution sigma"
+      and l="to_term l" and r="to_term r"])
+    using lr by (auto simp: to_rules_def)
+qed
+
 text \<open>For reflection, repair substitution images of variables unused by the
 rule to a variable. This matters: an arbitrary witness substitution may have
 ill-sorted images outside the rule, even when its two instances are sorted.\<close>
-lemma standard_step_iff:
-  "fo_step A R s t \<longleftrightarrow>
+lemma ranked_standard_step_iff:
+  "(arity_correct A s \<and> arity_correct A t \<and> fo_step A R s t) \<longleftrightarrow>
     (to_term s, to_term t) \<in> sig_step (to_signature A) (rstep (to_rules R))"
 proof
-  assume "fo_step A R s t"
+  assume "arity_correct A s \<and> arity_correct A t \<and> fo_step A R s t"
   then obtain l r C sigma where
     wf: "arity_correct A s" "arity_correct A t" and lr: "(l,r) \<in> R"
     and eq: "s = fo_plug C (fo_subst sigma l)"
@@ -91,17 +106,23 @@ next
     using wf unfolding eq by (auto simp: funas_term_subst)
   have sub: "l' \<cdot> ?sigma = l' \<cdot> sigma" "r' \<cdot> ?sigma = r' \<cdot> sigma"
     by (auto intro: term_subst_eq)
-  have ctxt: "correct_context A (from_context C)"
+  have ctxt: "context_correct A (from_context C)"
     using wf(1) unfolding eq by simp
-  have subst: "correct_substitution A (from_substitution ?sigma)"
-    using image by (simp add: correct_substitution_iff)
+  have subst: "substitution_correct A (from_substitution ?sigma)"
+    using image by (simp add: substitution_correct_iff)
   have se: "s = fo_plug (from_context C) (fo_subst (from_substitution ?sigma) l)"
     by (rule to_term_inj[THEN iffD1]) (use eq(1) sub(1) in \<open>simp add: l\<close>)
   have te: "t = fo_plug (from_context C) (fo_subst (from_substitution ?sigma) r)"
     by (rule to_term_inj[THEN iffD1]) (use eq(2) sub(2) in \<open>simp add: r\<close>)
   have wf': "arity_correct A s" "arity_correct A t" using wf by simp_all
-  show "fo_step A R s t"
+  show "arity_correct A s \<and> arity_correct A t \<and> fo_step A R s t"
     unfolding fo_step_def using wf' ctxt subst lr se te by blast
 qed
 
+lemma standard_step_iff:
+  assumes "trs_problem A R"
+  shows "fo_step A R s t \<longleftrightarrow>
+    (to_term s, to_term t) \<in> sig_step (to_signature A) (rstep (to_rules R))"
+  using ranked_standard_step_iff[of A s t R] fo_step_arity_correct[OF assms]
+  by blast
 end

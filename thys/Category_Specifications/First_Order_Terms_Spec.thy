@@ -8,7 +8,9 @@ datatype ('f, 'v) fo_term = SVar 'v | SFun 'f "('f, 'v) fo_term list"
 
 text \<open>Substitution replaces variables simultaneously by finite terms,
 which may themselves contain variables.\<close>
-fun fo_subst :: "('v \<Rightarrow> ('f, 'v) fo_term) \<Rightarrow> ('f, 'v) fo_term \<Rightarrow> ('f, 'v) fo_term" where
+type_synonym ('f, 'v) fo_substitution = "'v \<Rightarrow> ('f, 'v) fo_term"
+
+fun fo_subst :: "('f, 'v) fo_substitution \<Rightarrow> ('f, 'v) fo_term \<Rightarrow> ('f, 'v) fo_term" where
   "fo_subst s (SVar x) = s x"
 | "fo_subst s (SFun f ts) = SFun f (map (fo_subst s) ts)"
 

@@ -46,30 +46,42 @@ inductive native_conditional_success for F R where
   conclude: "native_conditional_inference F R g gs \<Longrightarrow>
     list_all (native_conditional_success F R) gs \<Longrightarrow> native_conditional_success F R g"
 
+lemma native_inference_UNIV:
+  "native_conditional_inference F R g gs \<Longrightarrow> native_conditional_inference UNIV R g gs"
+  by (erule native_conditional_inference.cases)
+    (auto intro: native_conditional_inference.intros)
+lemma native_success_UNIV:
+  "native_conditional_success F R g \<Longrightarrow> native_conditional_success UNIV R g"
+proof (induct rule: native_conditional_success.induct)
+  case (conclude g gs)
+  show ?case by (rule native_conditional_success.conclude[OF native_inference_UNIV[OF conclude.hyps(1)]])
+    (use conclude in \<open>simp add: list_all_iff\<close>)
+qed
+
 lemma conditional_inference_translation:
-  assumes "conditional_inference A R g gs"
-  shows "native_conditional_inference (to_signature A) (to_conditional_rules R)
+  assumes "conditional_inference R g gs"
+  shows "native_conditional_inference UNIV (to_conditional_rules R)
     (to_conditional_goal g) (map to_conditional_goal gs)"
   using assms
 proof cases
   case (reflexive s)
   then show ?thesis by (simp add: native_conditional_inference.reflexive)
 next
-  case (transitive s u t)
+  case (transitive s t u)
   then show ?thesis by (simp add: native_conditional_inference.transitive)
 next
   case (rule l r cs C sigma)
   have mem: "((to_term l,to_term r),map (\<lambda>(s,t). (to_term s,to_term t)) cs) \<in> to_conditional_rules R"
     unfolding to_conditional_rules_def
     using imageI[of "((l,r),cs)" R "\<lambda>((l,r),cs). ((to_term l,to_term r),map (\<lambda>(s,t). (to_term s,to_term t)) cs)"] rule by simp
-  note inf = native_conditional_inference.apply_rule[OF mem, of "to_context C" "to_signature A" "to_substitution sigma"]
+  note inf = native_conditional_inference.apply_rule[OF mem, of "to_context C" UNIV "to_substitution sigma"]
   show ?thesis using inf rule
-    by (simp add: correct_substitution_iff map_map split_def o_def)
+    by (simp add: map_map split_def o_def)
 qed
 
 lemma conditional_inference_reflection:
-  assumes "native_conditional_inference (to_signature A) S g gs"
-  shows "conditional_inference A (from_conditional_rules S)
+  assumes "native_conditional_inference UNIV S g gs"
+  shows "conditional_inference (from_conditional_rules S)
     (from_conditional_goal g) (map from_conditional_goal gs)"
   using assms
 proof cases
@@ -83,53 +95,51 @@ next
   have mem: "((from_term l,from_term r),map (\<lambda>(s,t). (from_term s,from_term t)) cs) \<in> from_conditional_rules S"
     unfolding from_conditional_rules_def
     using imageI[of "((l,r),cs)" S "\<lambda>((l,r),cs). ((from_term l,from_term r),map (\<lambda>(s,t). (from_term s,from_term t)) cs)"] apply_rule by simp
-  have sub: "correct_substitution A (from_substitution sigma)"
-    using apply_rule by (simp add: correct_substitution_iff)
   have subst_back: "fo_subst (from_substitution sigma) (from_term t) = from_term (t \<cdot> sigma)" for t
     by (rule to_term_inj[THEN iffD1]) simp
   have ctxt_back: "fo_plug (from_context C) (from_term t) = from_term (C\<langle>t\<rangle>)" for t
     by (rule to_term_inj[THEN iffD1]) simp
-  note inf = conditional_inference.rule[OF mem, of A "from_context C" "from_substitution sigma"]
-  show ?thesis using inf apply_rule sub
+  note inf = conditional_inference.rule[OF mem, of "from_context C" "from_substitution sigma"]
+  show ?thesis using inf apply_rule
     by (simp add: from_conditional_goal_def subst_back ctxt_back map_map split_def o_def)
 qed
 
 lemma conditional_inference_iff:
-  "conditional_inference A R g gs \<longleftrightarrow>
-    native_conditional_inference (to_signature A) (to_conditional_rules R)
+  "conditional_inference R g gs \<longleftrightarrow>
+    native_conditional_inference UNIV (to_conditional_rules R)
       (to_conditional_goal g) (map to_conditional_goal gs)"
-  using conditional_inference_translation[of A R g gs]
-    conditional_inference_reflection[of A "to_conditional_rules R" "to_conditional_goal g" "map to_conditional_goal gs"]
+  using conditional_inference_translation[of R g gs]
+    conditional_inference_reflection[of "to_conditional_rules R" "to_conditional_goal g" "map to_conditional_goal gs"]
   by (auto simp: map_map o_def)
 
 lemma conditional_success_translation:
-  "conditional_success A R g \<Longrightarrow>
-    native_conditional_success (to_signature A) (to_conditional_rules R) (to_conditional_goal g)"
+  "conditional_success R g \<Longrightarrow>
+    native_conditional_success UNIV (to_conditional_rules R) (to_conditional_goal g)"
 proof (induct rule: conditional_success.induct)
   case ("derive" g gs)
-  have inf: "native_conditional_inference (to_signature A) (to_conditional_rules R)
+  have inf: "native_conditional_inference UNIV (to_conditional_rules R)
       (to_conditional_goal g) (map to_conditional_goal gs)"
     by (rule conditional_inference_translation[OF "derive.hyps"(1)])
-  have pre: "list_all (native_conditional_success (to_signature A) (to_conditional_rules R)) (map to_conditional_goal gs)"
+  have pre: "list_all (native_conditional_success UNIV (to_conditional_rules R)) (map to_conditional_goal gs)"
     using "derive" by (simp add: list_all_iff)
   show ?case by (rule native_conditional_success.conclude[OF inf pre])
 qed
 lemma conditional_success_reflection:
-  "native_conditional_success (to_signature A) S g \<Longrightarrow>
-    conditional_success A (from_conditional_rules S) (from_conditional_goal g)"
+  "native_conditional_success UNIV S g \<Longrightarrow>
+    conditional_success (from_conditional_rules S) (from_conditional_goal g)"
 proof (induct rule: native_conditional_success.induct)
   case (conclude g gs)
-  have inf: "conditional_inference A (from_conditional_rules S)
+  have inf: "conditional_inference (from_conditional_rules S)
       (from_conditional_goal g) (map from_conditional_goal gs)"
     by (rule conditional_inference_reflection[OF conclude.hyps(1)])
-  have pre: "list_all (conditional_success A (from_conditional_rules S)) (map from_conditional_goal gs)"
+  have pre: "list_all (conditional_success (from_conditional_rules S)) (map from_conditional_goal gs)"
     using conclude by (simp add: list_all_iff)
   show ?case by (rule conditional_success.derive[OF inf pre])
 qed
 lemma conditional_success_iff:
-  "conditional_success A R g \<longleftrightarrow>
-    native_conditional_success (to_signature A) (to_conditional_rules R) (to_conditional_goal g)"
-  using conditional_success_translation conditional_success_reflection[of A "to_conditional_rules R" "to_conditional_goal g"] by auto
+  "conditional_success R g \<longleftrightarrow>
+    native_conditional_success UNIV (to_conditional_rules R) (to_conditional_goal g)"
+  using conditional_success_translation conditional_success_reflection[of "to_conditional_rules R" "to_conditional_goal g"] by auto
 
 definition ranked_cstep where
   "ranked_cstep F R = {(s,t). native_conditional_success F R (False,s,t)}"
@@ -137,32 +147,32 @@ definition ranked_conditional_evaluation where
   "ranked_conditional_evaluation F R = {(g,h). \<exists>gs i.
     native_conditional_inference F R g gs \<and> i < length gs \<and>
     (\<forall>j<i. native_conditional_success F R (gs!j)) \<and> h=gs!i}"
-lemma conditional_step_iff_ranked:
-  "conditional_step A R s t \<longleftrightarrow>
-    (to_term s,to_term t) \<in> ranked_cstep (to_signature A) (to_conditional_rules R)"
+lemma conditional_step_iff_unrestricted:
+  "conditional_step R s t \<longleftrightarrow>
+    (to_term s,to_term t) \<in> ranked_cstep UNIV (to_conditional_rules R)"
   by (simp add: conditional_step_def conditional_success_iff ranked_cstep_def)
-lemma conditional_evaluation_iff_ranked:
-  "conditional_evaluation_step A R g h \<longleftrightarrow>
+lemma conditional_evaluation_iff_unrestricted:
+  "conditional_evaluation_step R g h \<longleftrightarrow>
     (to_conditional_goal g,to_conditional_goal h) \<in>
-      ranked_conditional_evaluation (to_signature A) (to_conditional_rules R)"
+      ranked_conditional_evaluation UNIV (to_conditional_rules R)"
 proof
-  assume "conditional_evaluation_step A R g h"
-  then obtain gs i where inf: "conditional_inference A R g gs" and idx: "i<length gs"
-    and pre: "\<forall>j<i. conditional_success A R (gs!j)" and h: "h=gs!i"
+  assume "conditional_evaluation_step R g h"
+  then obtain gs i where inf: "conditional_inference R g gs" and idx: "i<length gs"
+    and pre: "\<forall>j<i. conditional_success R (gs!j)" and h: "h=gs!i"
     by (auto simp: conditional_evaluation_step_def)
-  show "(to_conditional_goal g,to_conditional_goal h) \<in> ranked_conditional_evaluation (to_signature A) (to_conditional_rules R)"
+  show "(to_conditional_goal g,to_conditional_goal h) \<in> ranked_conditional_evaluation UNIV (to_conditional_rules R)"
     unfolding ranked_conditional_evaluation_def
     by (intro CollectI case_prodI exI[of _ "map to_conditional_goal gs"] exI[of _ i])
       (use conditional_inference_translation[OF inf] idx pre h in \<open>auto simp: conditional_success_iff\<close>)
 next
-  assume "(to_conditional_goal g,to_conditional_goal h) \<in> ranked_conditional_evaluation (to_signature A) (to_conditional_rules R)"
-  then obtain gs i where inf: "native_conditional_inference (to_signature A) (to_conditional_rules R) (to_conditional_goal g) gs"
-    and idx: "i<length gs" and pre: "\<forall>j<i. native_conditional_success (to_signature A) (to_conditional_rules R) (gs!j)"
+  assume "(to_conditional_goal g,to_conditional_goal h) \<in> ranked_conditional_evaluation UNIV (to_conditional_rules R)"
+  then obtain gs i where inf: "native_conditional_inference UNIV (to_conditional_rules R) (to_conditional_goal g) gs"
+    and idx: "i<length gs" and pre: "\<forall>j<i. native_conditional_success UNIV (to_conditional_rules R) (gs!j)"
     and h: "to_conditional_goal h=gs!i" by (auto simp: ranked_conditional_evaluation_def)
-  have pre': "conditional_success A R (from_conditional_goal (gs!j))" if "j<i" for j
-    using conditional_success_reflection[of A "to_conditional_rules R" "gs!j"] pre that by auto
+  have pre': "conditional_success R (from_conditional_goal (gs!j))" if "j<i" for j
+    using conditional_success_reflection[of "to_conditional_rules R" "gs!j"] pre that by auto
   have h': "h=from_conditional_goal (gs!i)" using h by (metis conditional_goal_roundtrip(1))
-  show "conditional_evaluation_step A R g h"
+  show "conditional_evaluation_step R g h"
     unfolding conditional_evaluation_step_def
     by (intro exI[of _ "map from_conditional_goal gs"] exI[of _ i])
       (use conditional_inference_reflection[OF inf] pre' idx h' in \<open>auto\<close>)
@@ -188,15 +198,43 @@ proof -
   qed
   show ?thesis unfolding no_infinite_steps_def SN_defs using chains by blast
 qed
-lemma trs_conditional_terminates_iff_ranked:
-  "trs_conditional_terminates A R \<longleftrightarrow> SN (ranked_cstep (to_signature A) (to_conditional_rules R))"
+lemma trs_conditional_terminates_iff_unrestricted:
+  "trs_conditional_terminates R \<longleftrightarrow> SN (ranked_cstep UNIV (to_conditional_rules R))"
   unfolding trs_conditional_terminates_def
-  by (rule no_infinite_SN_bijection[where P="conditional_step A R" and S="ranked_cstep (to_signature A) (to_conditional_rules R)" and f=to_term and g=from_term])
-    (simp_all add: conditional_step_iff_ranked)
-lemma trs_conditional_operationally_terminates_iff_ranked:
-  "trs_conditional_operationally_terminates A R \<longleftrightarrow>
-    SN (ranked_conditional_evaluation (to_signature A) (to_conditional_rules R))"
+  by (rule no_infinite_SN_bijection[where P="conditional_step R" and S="ranked_cstep UNIV (to_conditional_rules R)" and f=to_term and g=from_term])
+    (simp_all add: conditional_step_iff_unrestricted)
+lemma trs_conditional_operationally_terminates_iff_unrestricted:
+  "trs_conditional_operationally_terminates R \<longleftrightarrow>
+    SN (ranked_conditional_evaluation UNIV (to_conditional_rules R))"
   unfolding trs_conditional_operationally_terminates_def
-  by (rule no_infinite_SN_bijection[where P="conditional_evaluation_step A R" and S="ranked_conditional_evaluation (to_signature A) (to_conditional_rules R)" and f=to_conditional_goal and g=from_conditional_goal])
-    (simp_all add: conditional_evaluation_iff_ranked)
+  by (rule no_infinite_SN_bijection[where P="conditional_evaluation_step R" and S="ranked_conditional_evaluation UNIV (to_conditional_rules R)" and f=to_conditional_goal and g=from_conditional_goal])
+    (simp_all add: conditional_evaluation_iff_unrestricted)
+lemma ranked_cstep_subset_UNIV:
+  "ranked_cstep F R \<subseteq> ranked_cstep UNIV R"
+  using native_success_UNIV by (auto simp: ranked_cstep_def)
+lemma ranked_evaluation_subset_UNIV:
+  "ranked_conditional_evaluation F R \<subseteq> ranked_conditional_evaluation UNIV R"
+proof
+  fix gh assume "gh \<in> ranked_conditional_evaluation F R"
+  then obtain g h gs i where gh: "gh=(g,h)"
+    and inf: "native_conditional_inference F R g gs" and idx: "i < length gs"
+    and pre: "\<forall>j<i. native_conditional_success F R (gs!j)" and h: "h=gs!i"
+    by (auto simp: ranked_conditional_evaluation_def)
+  have inf': "native_conditional_inference UNIV R g gs" by (rule native_inference_UNIV[OF inf])
+  have pre': "\<forall>j<i. native_conditional_success UNIV R (gs!j)"
+    using pre native_success_UNIV by blast
+  show "gh \<in> ranked_conditional_evaluation UNIV R"
+    unfolding gh ranked_conditional_evaluation_def
+    by (intro CollectI case_prodI exI[of _ gs] exI[of _ i]) (use inf' idx pre' h in auto)
+qed
+lemma conditional_ranked_nontermination_transfer:
+  "\<not> SN (ranked_cstep F (to_conditional_rules R)) \<Longrightarrow> \<not> trs_conditional_terminates R"
+  using SN_subset[OF _ ranked_cstep_subset_UNIV]
+  by (auto simp: trs_conditional_terminates_iff_unrestricted)
+lemma conditional_ranked_operational_nontermination_transfer:
+  "\<not> SN (ranked_conditional_evaluation F (to_conditional_rules R)) \<Longrightarrow>
+    \<not> trs_conditional_operationally_terminates R"
+  using SN_subset[OF _ ranked_evaluation_subset_UNIV]
+  by (auto simp: trs_conditional_operationally_terminates_iff_unrestricted)
+
 end

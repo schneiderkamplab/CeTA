@@ -24,7 +24,7 @@ shared ranked problem predicate; it adds no variable condition. As in Standard,
 `relative_step_iff` identifies one block with IsaFoR's `relto` of the two
 signature-restricted rewrite relations. `trs_relative_terminates_iff_signature`
 identifies the canonical property with `SN_rel` of those relations. Both
-statements are unconditional. `trs_relative_nontermination_iff` exposes the
+statements require valid strict and weak rules (`relative_problem A R S`). `trs_relative_nontermination_iff` exposes the
 infinite sequence defining nontermination.
 
 ## Signature extension is conditional

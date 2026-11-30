@@ -34,11 +34,10 @@ Internal proof transformations remain subject to the existing checker proofs.
 `trs_innermost_integrated_decision` states:
 
 ```text
-trs_problem A R
 set Rs = to_rules R
 certify_integrated_cert_problem False
   (Inn_TRS_input (Innermost False) Rs []) Termination (Decision b) certificate = Certified
-==> (b <-> trs_innermost_terminates A R)
+==> (b <-> trs_innermost_terminates R)
 ```
 
 `trs_innermost_integrated_YES` and `trs_innermost_integrated_NO` give the two
@@ -50,12 +49,14 @@ The concrete checker soundness theorem discharges module correctness. No
 left for the caller. Certificate assumptions are disabled. No new axiom or
 admitted proof is introduced.
 
-The unrestricted mathematical equivalence explicitly uses countable symbols
-and countably infinite variables. The specification and the signature-restricted
-(including `SN_on`) equivalences have no variable-cardinality requirement. The concrete string/label representation satisfies the countability
-requirements; string variables provide the infinite supply. These are not
-restrictions on finite ARI problems. Finiteness and arity correctness are input
-validity conditions. Rule equality and parser agreement identify the problem
+The mathematical equivalence is direct and holds for arbitrary symbol and
+variable types, without countability or infinite-variable assumptions.
+The abstract checker API still requires countable symbols; the concrete
+string/label representation supplies that instance.
+The termination predicate ranges over all finite first-order terms. Finiteness
+and arity correctness remain source-input validity conditions, enforced by the
+bound runtime interface; they are not premises of the semantic checker connection.
+Rule equality and parser agreement identify the problem
 being checked; successful checker acceptance is the premise of soundness.
 These necessary premises should not be confused with unproved processor claims.
 
@@ -90,10 +91,12 @@ certificates containing `nfs=true`; regenerate them and check the new proof.
 Build using `make isabelle-trs-innermost-integrated ISABELLE=/path/to/isabelle
 AFP="$AFP"`. The separate session preserves the lightweight specification session.
 Examples cover empty and terminating systems, nonground rewriting below the root,
-blocked outer redexes, a self-loop without constants, and arity mismatch.
-The normal integrated build passed (55 seconds for the session, 76 seconds
+blocked outer redexes, a self-loop without constants, and valid rules rewriting
+malformed terms or producing malformed targets.
+
+The November 8 integrated build passed (55 seconds for the session, 76 seconds
 overall), including inherited-admission checks. A separate process recorded
-the inherited oracle names. Runtime checks passed 98 Innermost-focused Rust
+the inherited oracle names. At that milestone, runtime checks passed 98 Innermost-focused Rust
 tests, the category pre-dispatch regression, 19 independent correspondence
 tests, 9 replay-harness tests, 11 Innermost CLI cases and 6 Standard CLI
 regressions. Both repositories pass documentation conformance checks.

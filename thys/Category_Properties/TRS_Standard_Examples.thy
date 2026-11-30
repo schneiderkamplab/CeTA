@@ -11,8 +11,8 @@ proof -
   have "fo_subst SVar t = t"
     by (induct t) (auto simp: map_idI)
   then have "fo_step A {(t,t)} t t"
-    using assms unfolding fo_step_def correct_substitution_def
-    by (intro conjI; (assumption | metis fo_plug.simps(1) correct_context.simps(1) arity_correct.simps(1) singletonI))
+    using assms unfolding fo_step_def substitution_correct_def
+    by (intro exI[of _ t] exI[of _ t] exI[of _ SHole] exI[of _ SVar]) simp
   then show ?thesis unfolding trs_standard_nontermination_iff by (intro exI[of _ "\<lambda>_. t"]) simp
 qed
 
@@ -83,21 +83,20 @@ lemma below_root_nonground:
   "fo_step unary {(SFun () [SVar (0::nat)], SVar (0::nat))}
     (SFun () [SFun () [SVar (7::nat)]]) (SFun () [SVar (7::nat)])"
   unfolding fo_step_def
-  apply (intro conjI)
-    apply (simp add: unary_def)
-   apply (simp add: unary_def)
   apply (rule exI[of _ "SFun () [SVar (0::nat)]"])
   apply (rule exI[of _ "SVar (0::nat)"])
   apply (rule exI[of _ "SMore () [] SHole []"])
   apply (rule exI[of _ "\<lambda>_. SVar (7::nat)"])
-  by (simp add: unary_def correct_substitution_def)
+  by (simp add: unary_def substitution_correct_def)
 lemma reduction_is_problem:
   "trs_problem unary {(SFun () [SVar (0::nat)], SVar (0::nat))}"
   by (simp add: trs_problem_def unary_def)
 
 lemma malformed_source_cannot_step:
-  "\<not> fo_step unary R (SFun () []) t"
-  by (simp add: fo_step_def unary_def)
+  assumes "trs_problem unary R"
+  shows "\<not> fo_step unary R (SFun () []) t"
+  using fo_step_arity_correct(1)[OF assms, of "SFun () []" t]
+  by (auto simp: unary_def)
 lemma variable_left_and_extra_right_allowed:
   "trs_problem unary {(SVar (0::nat), SVar 1)}"
   by (simp add: trs_problem_def)
