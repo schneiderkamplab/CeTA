@@ -24,3 +24,19 @@ Validation passes: eight targeted cases per checker, 156 shared CLI checks, and
 479 LP/cut preservation certificates per checker. CeTA also accepts all 204 Prolog
 census certificates. The built executable SHA-256 is
 `27203658acfcf69befa9c26256861e81437c84ee8e0eb0d886a0fb5aef9ec542`.
+
+The integer-recurrence regression also validates every nested CPF envelope in
+source-form evidence against the public CPF 3.0/4.0/5.0/6.0 version set. This
+prevents historical numeric parsers from accepting arbitrary version strings.
+A source-form answer mismatch is a REJECTED semantic obligation. The adapter
+preserves the declared child version and does not change generated checking logic.
+
+The corrected child-version guard validates one `cpfVersion` directly, allowing
+native lookup tables; the child category parser checks the remaining structure.
+Positive controls caught an initial attempt that incorrectly required empty tables.
+The final binary SHA-256 is
+`822e705f1a02b7101a053fb721307726a2b6b23f699cf52d941efdf5538ceaf9`.
+It passes the paired 44 recurrence cases and 156 shared CLI checks, accepts all
+204 Prolog and 479 LP/cut preservation certificates, and certifies both fresh
+replay outputs twice. The [LeTA recurrence report](https://github.com/schneiderkamplab/LeTA/blob/main/docs/ferrum-prolog-integer-recurrence.md)
+publishes the compressed receipts and hashes, including failed development checks.

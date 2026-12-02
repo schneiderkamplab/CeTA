@@ -404,11 +404,25 @@ sourceNames (s:ss) ns =
        n:rest | n `elem` alternatives -> sourceNames ss rest
        _ -> optional && sourceNames ss ns
 
+-- Generated historical numeric parsers may ignore the version text. Validate
+-- every structured child at the public boundary before invoking its criterion.
+validateCPFChildren node@(X.Element name _ children) = do
+  if name == "certificationProblem" then do
+    fields <- elems node
+    version <- case filter ((== "cpfVersion") . label) fields of
+      [v] -> scalar v
+      _ -> Left (Unsupported "expected one child CPF version")
+    assert (version `elem` ["3.0","4.0","5.0","6.0"]) "unsupported child CPF version"
+  else return ()
+  mapM_ validateCPFChildren children
+validateCPFChildren _ = return ()
+
 prologSourceCertificate mode program query answer proof = do
   (expected,names) <- maybe (Left (Unsupported "unknown Prolog source form")) Right (prologSourceSpec (label proof))
-  assert (answer == expected) "Prolog source answer mismatch"
+  requireMatch (answer == expected) "Prolog source answer mismatch"
   evidence <- elems proof
   assert (sourceNames names (map label evidence)) "invalid Prolog source evidence fields"
+  mapM_ validateCPFChildren evidence
   queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   let (version,body) = if take 1 names == ["version"] then splitAt 1 evidence else ([],evidence)
