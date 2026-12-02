@@ -29,7 +29,6 @@ dispatch args = case CLI.parse args of
  Right CLI.Help -> putStrLn CLI.usage
  Right CLI.Version -> putStrLn "CeTA 3.9"
  Right CLI.Categories -> mapM_ putStrLn CLI.categories
- Right (CLI.Unsupported message) -> unsupported message
  Right (CLI.Check options path) -> do
    source <- readFile path
    i <- readParameter (CLI.input options)
@@ -53,9 +52,7 @@ dispatch args = case CLI.parse args of
 route input source path = case input of
  "lts" -> ITS.run [path]
  "cycleInput" -> Cycle.run [path]
- "conditionalInput" -> do
-   (_,_,property,_,_) <- either unsupported pure (XML.envelope source)
-   Conditional.run (if property == "termination" then ["--ordinary",path] else [path])
+ "conditionalInput" -> Conditional.run [path]
  "ctrsInput" -> do
    proof <- either unsupported pure (XML.proofTag source)
    if proof == "conditionalErasureProof" then ConditionalErasure.run [path]

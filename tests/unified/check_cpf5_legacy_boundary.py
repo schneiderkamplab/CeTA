@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Native higher-order witnesses require explicit legacy opt-in."""
+"""Native higher-order witnesses and retired legacy flags are not public input."""
 import argparse
 import hashlib
 import json
@@ -26,9 +26,9 @@ for sample in json.loads(a.samples.read_text()).values():
     for legacy in (False, True):
         command = [str(checker), '--category', category, *(['--legacy'] if legacy else []), *files]
         q = subprocess.run(command, capture_output=True, text=True, timeout=60)
-        accepted = q.returncode == 0 and q.stdout.startswith('CERTIFIED')
+        expected = (4, 'ERROR\n') if legacy or len(files) > 1 else (2, 'UNSUPPORTED\n')
         rows.append(dict(command=command, exit=q.returncode, stdout=q.stdout,
-                         stderr=q.stderr, expected=legacy, passed=accepted == legacy))
+                         stderr=q.stderr, expected=expected, passed=(q.returncode, q.stdout) == expected))
 assert sha(checker) == identity
 result = dict(checker_sha256=identity, samples_sha256=sha(a.samples), passed=all(r['passed'] for r in rows), cases=rows)
 a.output.write_text(json.dumps(result, indent=2)+'\n')

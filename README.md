@@ -18,15 +18,17 @@ CPF 5 inherits CPF 3 and CPF 4 and adds ITS and higher-order certificates.
 Ferrum exports structured XML, including embedded first-order children for
 higher-order delegation. The same unified CeTA executable checks these forms.
 See the [CPF 5 user guide](xml/CPF5.md) for examples, category commands and
-legacy compatibility, and the [validation report](docs/cpf5-validation.md)
-for the completed compatibility and oracle-guided replay gates. LeTA implementation remains deferred.
+migration, and the [validation report](docs/cpf5-validation.md)
+for the completed compatibility and oracle-guided replay gates. Independent LeTA
+coverage is recorded in its [CPF 5 validation report](https://github.com/schneiderkamplab/LeTA/blob/main/docs/ferrum-cpf5-release-validation.md).
 
 ## CPF 6: LP, cut and Prolog
 
 CPF 6 inherits CPF 5 and adds complete source-bound XML envelopes for the
 existing LP, LP-with-cut and Prolog checker interfaces. See the
 [CPF 6 user guide](xml/CPF6.md) for semantics, category commands, schemas,
-recursive proof forms and legacy compatibility. LeTA remains deferred.
+recursive proof forms and migration. LeTA records its actual Ferrum LP/cut
+coverage in the [LP/cut validation report](https://github.com/schneiderkamplab/LeTA/blob/main/docs/ferrum-lp-cpf6-release-validation.md).
 
 ## Build the unified checker
 
@@ -92,8 +94,11 @@ describes common options, companion fields and verdicts.
 The schema is [xml/cpf4.xsd](xml/cpf4.xsd), with the constructors documented in
 [CPF4.md](xml/CPF4.md). XML schema validation checks syntax; CeTA checks the proof.
 For a complete certificate, every residual obligation must be discharged; do
-not use partial proofs as complete certificates. The shared CLI returns
-`UNSUPPORTED` for `--allow-assumptions`.
+not use partial proofs as complete certificates. Only the options in the shared
+CLI contract are accepted; every other option returns `ERROR` (exit 4). Public
+proof inputs are CPF 3/4/5/6 XML. Ordinary LP and LP-with-cut use CPF 6 with
+structured embedded children. The selected checker never falls back to another
+format or checker after failure.
 
 ## Generate certificates with Ferrum
 

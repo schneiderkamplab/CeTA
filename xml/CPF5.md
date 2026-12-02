@@ -148,18 +148,12 @@ certificates, use the category and source-binding commands in the CPF 4 guide.
 The original CPF 3 LTS interface remains available through `--category cpf`.
 New ITS and higher-order extensions require CPF 5; CPF 6 inherits them.
 
-Historical interfaces are explicit compatibility paths:
-
-```sh
-./ceta --category its --legacy old-its.xml
-./ceta --category higher-order --legacy old-native-witness
-./ceta --category higher-order-delegation --legacy old-native-witness old-child.xml
-```
-
-These commands do not turn the old file into CPF 5. To migrate, re-export with
-Ferrum's CPF 5 producer, preserve the source and claim, validate the new XML,
-audit it against the original input, then run the checker. Changing only the
-version of a native text file or wrapping text in an XML element is insufficient.
+Historical native witnesses and the `--legacy` flag are not accepted by the
+public checker. To migrate, re-export with Ferrum's CPF 5 producer, preserve
+the source and claim, validate the XML, audit it against the original input,
+then run the checker. Changing a native file's version or wrapping opaque text
+in XML is insufficient. Higher-order children must be embedded as structured
+CPF certificates, not passed as a second positional argument.
 
 The inherited CPF stylesheet does not provide a complete rendering for the
 new ITS and higher-order forms; use the XML and schema as the reference.

@@ -13,8 +13,6 @@ import qualified Higher_Order_Filtered_CeTA as K
 import qualified Higher_Order_Polynomial as P
 import qualified Arith as A
 import Control.Monad (replicateM)
-import System.Environment (getArgs, withArgs)
-import System.Exit (exitFailure)
 import Text.ParserCombinators.ReadP
 
 token s = string s >> skipSpaces
@@ -95,25 +93,12 @@ filteredDelegation = do
   return (K.ho_check_ceta_filtered_delegation_xml signature rules symbols pairs ce
     ranks arities priorities selections phases sorts fuel)
 
-main = do
-  args <- getArgs
-  case args of
-    [sourceFile] -> do
-      source <- readFile sourceFile
-      case CPF.higherOrderDelegation source of
-        Left message -> unsupported message
-        Right (wire, cpf) -> certify wire cpf
-    [sourceFile, cpfFile] -> do
-      source <- readFile sourceFile
-      cpf <- readFile cpfFile
-      certify source cpf
-    _ -> putStrLn "usage: ceta-ho-delegation SOURCE-CERTIFICATE FIRST-ORDER-PROOF.xml" >> exitFailure
-
--- Keep the existing category CLI and verdicts behind the shared dispatcher.
 run :: [String] -> IO ()
-run [sourceFile] = withArgs [sourceFile] main
-run ["--legacy", sourceFile, cpfFile] = withArgs [sourceFile, cpfFile] main
-run _ = putStrLn "usage: ceta --category higher-order-delegation CPF5.xml | --legacy NATIVE CHILD.xml" >> exitFailure
+run [path] = do
+  source <- readFile path
+  (wire, cpf) <- either unsupported return (CPF.higherOrderDelegation source)
+  certify wire cpf
+run _ = usageError "expected one CPF certificate file"
 
 decodeA = cachedCharacters A.explode
 

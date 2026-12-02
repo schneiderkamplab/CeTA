@@ -19,7 +19,7 @@ rows = []
 for version in (4, 5, 6):
     schema = E.XMLSchema(E.parse(str(root/f'xml/cpf{version}.xsd')))
     for stem, category, flags in (
-        ('cycle', 'cycle', []), ('conditional', 'conditional', ['--ordinary']),
+        ('cycle', 'cycle', []), ('conditional', 'conditional', []),
         ('conditional-operational', 'conditional', []), ('erasure', 'conditional-erasure', [])):
         doc = E.parse(str(root/'tests/unified/cpf4-first-order'/f'{stem}.xml'))
         doc.find('cpfVersion').text = f'{version}.0'
@@ -32,9 +32,9 @@ for version in (4, 5, 6):
             path.write_bytes(E.tostring(doc))
             command = [str(checker), '--category', category, *flags, str(path)]
             q = subprocess.run(command, capture_output=True, text=True, timeout=60)
-            accepted = q.returncode == 0 and q.stdout.strip() == 'CERTIFIED'
+            accepted = q.returncode == 0 and q.stdout == 'CERTIFIED\n'
             rows.append(dict(case=path.name, command=command, exit=q.returncode, stdout=q.stdout,
-                             stderr=q.stderr, expected=not mutate, passed=accepted != mutate))
+                             stderr=q.stderr, expected=not mutate, passed=accepted != mutate and (q.returncode,q.stdout) in [(0,'CERTIFIED\n'),(1,'REJECTED\n'),(2,'UNSUPPORTED\n')]))
 result = dict(checker_sha256=identity, passed=all(r['passed'] for r in rows), cases=rows)
 assert hashlib.sha256(checker.read_bytes()).hexdigest() == identity
 (a.output/'results.json').write_text(json.dumps(result, indent=2)+'\n')

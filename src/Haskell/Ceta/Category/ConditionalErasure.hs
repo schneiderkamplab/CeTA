@@ -4,21 +4,9 @@ module Ceta.Category.ConditionalErasure (run) where
 import Ceta.Input.Result
 import Ceta.Input.Characters (cachedCharacters)
 import qualified Conditional_Erasure_Generated as C
-import System.Environment (getArgs, withArgs)
-import System.Exit (exitFailure)
-
-main = do
-  args <- getArgs
-  case args of
-    [path] -> do
-      text <- readFile path
-      if C.check_conditional_erasure_xml (decodeC text)
-        then certified
-        else rejected ""
-    _ -> putStrLn "usage: ceta-conditional-erasure CERTIFICATE" >> exitFailure
-
--- Keep the existing category CLI and verdicts behind the shared dispatcher.
 run :: [String] -> IO ()
-run args = withArgs args main
-
-decodeC = cachedCharacters C.explode
+run [path] = do
+  source <- readFile path
+  if C.check_conditional_erasure_xml (cachedCharacters C.explode source)
+    then certified else rejected "conditional erasure proof obligations failed"
+run _ = usageError "expected one CPF certificate file"

@@ -9,8 +9,7 @@ label (X.Element n _ _) = n
 label _ = ""
 assert b message = unless b (Left message)
 
--- Only inspect the root name for routing. Do not impose this envelope parser's
--- syntax/resource limits on legacy fragments accepted by generated parsers.
+-- Require a CPF envelope before reconstructing any internal native input.
 through end [] = []
 through end source | end `isPrefixOf` source = drop (length end) source
 through end (_:rest) = through end rest
@@ -20,11 +19,10 @@ prolog source = let s = dropWhile isSpace source in
   else s
 isEnvelope source = takeWhile (\c -> not (isSpace c) && c /= '>' && c /= '/') source == "<certificationProblem"
 
--- Existing fragment roots remain available during the staged migration.
--- New CPF roots must bind the source and claim before reaching any checker.
+-- Every public proof binds its source and claim in a CPF 6 envelope.
 logicProgramming :: String -> Either String String
 logicProgramming source
-  | not (isEnvelope (prolog source)) = Right source
+  | not (isEnvelope (prolog source)) = Left "expected CPF 6 certificationProblem"
   | otherwise = do
     (version,input,property,answer,proof) <- X.envelope (prolog source)
     assert (version == "6.0") "logic-programming additions require CPF 6"
@@ -174,7 +172,7 @@ sourceTree _ = Left "invalid source tree"
 
 prologCertificate :: String -> Either String String
 prologCertificate source
-  | not (isEnvelope (prolog source)) = Right source
+  | not (isEnvelope (prolog source)) = Left "expected CPF 6 certificationProblem"
   | otherwise = do
     (version,input,property,answer,proof) <- X.envelope (prolog source)
     assert (version == "6.0" && label input == "prologInput" && property == "termination") "expected CPF6 Prolog source claim"

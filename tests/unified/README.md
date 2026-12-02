@@ -7,31 +7,30 @@ make ceta
 ./ceta --list-categories
 ./ceta proof.cpf.xml
 ./ceta --category cycle cycle.certificate
-./ceta --category conditional --ordinary conditional.certificate
+./ceta --category conditional conditional.cpf.xml
 ./ceta --category conditional-erasure erasure.xml
 ./ceta --category lp lp-certificate.xml
 ./ceta --category prolog prolog-static-certificate.xml
 ./ceta --category its its-proof.cpf.xml
 ./ceta --category higher-order higher-order.certificate
-./ceta --category higher-order-delegation higher-order.certificate child.cpf.xml
+./ceta --category higher-order-delegation higher-order.cpf.xml
 ```
 
-`cpf` is the default and preserves the integrated ordinary/relative/CSR/SRS,
-AC/equational, RFC/match-bounds and other CPF processor paths. `conditional`
-without `--ordinary` retains the existing operational conditional interpretation;
-`--ordinary` explicitly selects ordinary rewrite-loop checking. Do not discard this
-flag when translating an existing invocation. LP covers pure LP and LP with cut. Explicit `prolog` dispatch checks the
-source-bound Prolog proofs, including static wrappers, shared return tables for
-variable/identity tests, and test-bearing prefixes into checked ordinary loop
-components. Other builtin and extended-source constructors remain rejected. A standalone dependency-triple child accepted under `lp` is not
-a source Prolog verdict.
-The higher-order adapter retains `--explain`. Verdict text and exit codes are
-preserved from the category entry points.
+`cpf` selects the checker from the structured CPF 3/4/5/6 source and proof.
+Conditional semantics come from the certificate property. LP covers ordinary LP
+and LP with cut; Prolog uses its complete source-bound CPF 6 interface. Embedded
+higher-order and LP/cut children are structured certificates in the same file.
+Native fragments, JSON protocols and extra child-file arguments are not accepted.
 
-`src/Haskell/Main_Unified.hs` only dispatches. Eight files under
-`src/Haskell/Ceta/Category/` own the category-specific parsing and invocation.
-No child checker processes are launched. A failed category never falls back to a
-checker for another relation. Unknown categories and malformed invocations fail.
+All categories share `CERTIFIED` (0), `REJECTED` (1), `UNSUPPORTED` (2), and
+`ERROR` (4). Diagnostics go to stderr. Only the options listed by `--help` are
+accepted; retired flags have no compatibility routes. The shared parser owns
+all CLI options; category adapters decode CPF and invoke one selected criterion.
+No child checker processes or alternate checker/format fallbacks are used.
+
+The dated frontier records below describe historical runs. Their archived native
+interfaces are not current public invocation examples; current acceptance gates
+use the structured CPF populations and shared interface tests.
 
 ## Independent changes and build isolation
 
@@ -75,7 +74,7 @@ receipt and was not retained in its recorded commit; the LP adapter is explicitl
 a new snapshot of that driver, tested against all frozen LP rows. Higher-order
 call-expansion's driver was reconstructed from its recorded commit plus source diff
 and checked against its recorded hash. The delegation driver was recovered from
-commit `3ec50fc`. Conditional adapters retain the ordinary-mode distinction.
+commit `3ec50fc`. Conditional semantics are now selected by the CPF property.
 
 The export cache allows the executable to be reproduced without depending on
 mutable paths in another thread's `target/`. This is a native integration build of

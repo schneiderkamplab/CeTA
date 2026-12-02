@@ -11,7 +11,7 @@ categories = ["cpf","cycle","conditional","conditional-erasure","lp","prolog",
 data Parameter = Literal String | File String deriving (Eq,Show)
 data Options = Options {category :: String, input :: Maybe Parameter,
                         property :: Maybe Parameter, answer :: Maybe Parameter} deriving (Eq,Show)
-data Command = Check Options FilePath | Help | Version | Categories | Unsupported String deriving (Eq,Show)
+data Command = Check Options FilePath | Help | Version | Categories deriving (Eq,Show)
 parse = go (Options "cpf" Nothing Nothing Nothing)
  where
  go o ["--help"] = Right Help
@@ -25,7 +25,6 @@ parse = go (Options "cpf" Nothing Nothing Nothing)
  go o ("--property":v:rest) = go (o {property=Just (Literal v)}) rest
  go o ("--answerf":v:rest) = go (o {answer=Just (File v)}) rest
  go o ("--answer":v:rest) = go (o {answer=Just (Literal v)}) rest
- go _ ("--allow-assumptions":_) = Right (Unsupported "axiomatic assumptions are not supported")
  go o [path] | take 2 path /= "--" = Right (Check o path)
  go _ _ = Left "expected options followed by one certificate file"
 

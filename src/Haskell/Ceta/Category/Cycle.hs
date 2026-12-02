@@ -7,8 +7,6 @@ import Ceta.Input.Result
 import qualified Ceta.Input.Cpf4 as CPF4
 import Prelude hiding (Word)
 import qualified Cycle_Checker as C
-import System.Environment (getArgs, withArgs)
-import System.Exit (exitFailure)
 import Text.Read (readMaybe)
 
 type Word = [Integer]
@@ -39,17 +37,10 @@ check (CycleMorphism rs pivot alphabet images traces marked mirrored) =
       (map (map (\(i,k)->(C.cycle_nat i,C.cycle_nat k))) traces)
       (map C.cycle_nat marked) mirrored
 
-main :: IO ()
-main = do
-  args <- getArgs
-  case args of
-    [path] -> do
-      text <- readFile path
-      case CPF4.native "cycle" Nothing text >>= maybe (Left "invalid cycle syntax") Right . readMaybe of
-        Right certificate | check certificate -> certified
-        _ -> rejected ""
-    _ -> putStrLn "usage: ceta-cycle CYCLE-CERTIFICATE" >> exitFailure
-
--- Keep the existing category CLI and verdicts behind the shared dispatcher.
 run :: [String] -> IO ()
-run args = withArgs args main
+run [path] = do
+  source <- readFile path
+  wire <- either unsupported return (CPF4.native "cycle" Nothing source)
+  certificate <- maybe (unsupported "invalid cycle syntax") return (readMaybe wire)
+  if check certificate then certified else rejected "cycle proof obligations failed"
+run _ = usageError "expected one CPF certificate file"

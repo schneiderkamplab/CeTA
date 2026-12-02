@@ -111,7 +111,7 @@ not select the interface. These examples are schema-valid, runnable proofs:
 | --- | --- |
 | Ordinary/relative TRS, CSR, RFC and ADP | `./ceta --category cpf examples/cpf4-empty-trs.xml` |
 | Cycle nontermination | `./ceta --category cycle tests/unified/cpf4-first-order/cycle.xml` |
-| Ordinary conditional nontermination | `./ceta --category conditional --ordinary tests/unified/cpf4-first-order/conditional.xml` |
+| Ordinary conditional nontermination | `./ceta --category conditional tests/unified/cpf4-first-order/conditional.xml` |
 | Operational conditional nontermination | `./ceta --category conditional tests/unified/cpf4-first-order/conditional-operational.xml` |
 | Conditional termination by erasure | `./ceta --category conditional-erasure tests/unified/cpf4-first-order/erasure.xml` |
 
@@ -119,11 +119,9 @@ Ordinary conditional termination concerns actual conditional rewriting.
 Operational termination also concerns condition evaluation. An infinite
 operational call sequence alone does not prove ordinary nontermination.
 
-For `cpf`, the normal results are `CERTIFIED` (exit 0), `REJECTED` (exit 1),
-and `UNSUPPORTED` (exit 2). Read stderr for the reason. Other category adapters
-also require `CERTIFIED` with exit 0 for success; do not assume their failure
-codes distinguish unsupported syntax from an invalid proof. Missing files and
-other runtime errors are not certification results.
+Every category uses `CERTIFIED` (exit 0), `REJECTED` (exit 1), `UNSUPPORTED`
+(exit 2), and `ERROR` (exit 4 for CLI or file access errors). Diagnostics go to
+stderr. Only CERTIFIED establishes the certificate's stated claim.
 
 ## Bind certification to an external problem
 
@@ -158,12 +156,11 @@ in a shell. `--propertyf` accepts an XML `property` element and `--answerf`
 accepts an answer from a file. The corresponding string options are
 `--property` and `--answer`.
 
-These options belong to the `cpf` interface. For cycle and conditional
-interfaces, independently compare the embedded input with the original source:
-ordered rules and conditions, strategy, property and answer must match.
-Do not pass ordinary TRS options to those interfaces or treat a proof of a
-translated TRS alone as a proof of the original conditional problem.
-Do not use `--allow-assumptions` for a closed, independently certified result.
+These shared options apply to every category. Independently bind the checked
+input to the original source: ordered rules and conditions, strategy, property
+and answer must match. A translated TRS proof alone does not establish a claim
+about the original conditional problem. Certificates must discharge every
+obligation; partial-proof assumption flags are not accepted.
 
 ## Added first-order proof forms
 
@@ -254,9 +251,8 @@ New CPF 4 forms cannot be made CPF 3 compatible merely by changing the version.
 For CPF 2 input, first use the upstream converter described in the
 [CPF 3 guide](https://isafor-ceta.uibk.ac.at/cpf3.html), then follow the steps
 above. This checkout does not provide a general converter for old textual
-cycle/conditional witnesses or standalone erasure documents. Legacy readers
-remain available for historical certificates; generate new proofs with
-Ferrum's CPF 4 output instead.
+cycle/conditional witnesses or standalone erasure documents. These are not
+public input formats; re-export them with Ferrum's structured CPF producer.
 
 CPF 5 adds ITS and higher-order extensions; CPF 6 additionally adds LP, LP
 with cut and Prolog extensions. These additions are outside CPF 4. In

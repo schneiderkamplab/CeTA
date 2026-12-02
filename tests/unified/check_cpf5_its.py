@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ITS version/claim boundaries, historical opt-in, and malformed witness rejection."""
+"""ITS version/claim boundaries, retired-option rejection, and malformed witness rejection."""
 import argparse
 import copy
 import gzip
@@ -30,7 +30,7 @@ for row in json.loads((fixtures/'manifest.json').read_text())['cases']:
         doc = copy.deepcopy(original)
         doc.find('cpfVersion').text = version
         cases.append((version, doc, [], version in ('5.0', '6.0')))
-        cases.append(('legacy-'+version, doc, ['--legacy'], version != '7.0'))
+        cases.append(('legacy-'+version, doc, ['--legacy'], False))
     for mutation in ('answer', 'property', 'empty-proof', 'missing-input'):
         doc = copy.deepcopy(original)
         if mutation == 'answer':
@@ -48,8 +48,9 @@ for row in json.loads((fixtures/'manifest.json').read_text())['cases']:
         command = [str(checker), '--category', 'its', *flags, str(path)]
         q = subprocess.run(command, capture_output=True, text=True, timeout=60)
         accepted = q.returncode == 0 and q.stdout.strip() == 'CERTIFIED'
+        protocol = (q.returncode, q.stdout) == (4, 'ERROR\n') if flags else (q.returncode, q.stdout) in [(0, 'CERTIFIED\n'), (1, 'REJECTED\n'), (2, 'UNSUPPORTED\n')]
         results.append(dict(case=row['name']+'/'+name, command=command, expected=expected,
-                            passed=accepted == expected, exit=q.returncode, stdout=q.stdout, stderr=q.stderr))
+                            passed=accepted == expected and protocol, exit=q.returncode, stdout=q.stdout, stderr=q.stderr))
 result = dict(checker_sha256=identity, checker_stable=hashlib.sha256(checker.read_bytes()).hexdigest() == identity,
               cases=len(results), passed=all(r['passed'] for r in results), results=results)
 (a.output/'results.json').write_text(json.dumps(result, indent=2)+'\n')

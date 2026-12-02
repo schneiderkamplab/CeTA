@@ -10,11 +10,10 @@ with tempfile.TemporaryDirectory() as d:
  bad=Path(d)/'bad';bad.write_text('<unknown-certificate/>')
  for category in expected:
   args=['--category',category,str(bad)]
-  if category=='higher-order-delegation':args.append(str(bad))
   r=subprocess.run([binary,*args],capture_output=True,text=True)
-  assert r.returncode!=0 and 'CERTIFIED' not in r.stdout,(category,r)
+  assert (r.returncode,r.stdout)==(2,'UNSUPPORTED\n'),(category,r)
   results.append(dict(category=category,returncode=r.returncode,stdout=r.stdout,stderr=r.stderr))
  for args in [['--category'],['--category','unknown',str(bad)],['--category','cycle'],['--category','lp',str(bad),str(bad)]]:
-  r=subprocess.run([binary,*args],capture_output=True,text=True);assert r.returncode!=0 and 'CERTIFIED' not in r.stdout
-  results.append(dict(args=args,returncode=r.returncode))
+  r=subprocess.run([binary,*args],capture_output=True,text=True);assert (r.returncode,r.stdout)==(4,'ERROR\n')
+  results.append(dict(args=args,returncode=r.returncode,stdout=r.stdout,stderr=r.stderr))
 print(json.dumps(results,indent=2))

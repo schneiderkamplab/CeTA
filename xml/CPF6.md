@@ -26,11 +26,12 @@ and [an undefined Prolog query](../examples/cpf6-undefined-prolog.xml):
 
 Both LP and LP-with-cut use `--category lp`. Prolog uses `--category prolog`;
 an LP residual alone is not a Prolog source proof. A successful check exits zero
-and prints a category-specific `CERTIFIED ...` verdict. A missing, malformed or
-semantically invalid proof fails. `--diagnostics` is deliberately non-accepting.
-The checker accepts historical standalone XML fragments for compatibility;
-new Ferrum exports always use the CPF 6 document envelope. Unsupported exports
-fail explicitly instead of falling back to standalone fragments.
+and prints exactly `CERTIFIED` followed by a newline. All categories share
+`REJECTED` (exit 1), `UNSUPPORTED` (exit 2), and `ERROR` (exit 4 for CLI/file
+errors); diagnostics go to stderr. Public LP/cut/Prolog input requires CPF 6
+XML envelopes and structured embedded children. Standalone native fragments,
+JSON proof protocols, opaque payload wrappers and category-specific flags are
+not accepted. The checker never tries another format after rejection.
 
 Generate and source-bind certificates using Ferrum's `prove-lp`, `prove-lp-cut`
 and `prolog-prove` commands. Pass `--ceta /absolute/path/to/ceta`. Source audit
@@ -155,6 +156,7 @@ child proofs, unsupported builtin operations, incorrect modes and missing
 arithmetic side conditions must be rejected. An unknown search result has no
 certificate to validate; it is distinct from a rejected certificate.
 
-LeTA implementation and validation are deferred. Historical dual-checker
-checkpoints do not establish current LeTA coverage. Current CeTA validation
-records are maintained separately from this end-user format reference.
+LeTA's actual Ferrum LP/cut validation is recorded in its
+[LP/cut validation report](https://github.com/schneiderkamplab/LeTA/blob/main/docs/ferrum-lp-cpf6-release-validation.md).
+That population-specific evidence does not establish universal CPF 6 or Prolog
+coverage. CeTA validation records remain separate from this format reference.

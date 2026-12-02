@@ -4,8 +4,6 @@ module Ceta.Category.Conditional (run) where
 import Ceta.Input.Result
 import qualified Ceta.Input.Cpf4 as CPF4
 import qualified Conditional_Checker as C
-import System.Environment (getArgs, withArgs)
-import System.Exit (exitFailure)
 import Text.Read (readMaybe)
 import Data.Char (ord)
 
@@ -44,15 +42,22 @@ step _ (Argument (F f ts) i)
   | i >= 0 = Just (C.Conditional_argument (name f) (map term ts) (C.nat_of_integer i))
 step _ _ = Nothing
 
-check (ConditionalCycle rs s ps) = case mapM (step rs) ps of
-  Just steps -> C.conditional_check (map rule rs) (term s) steps ||
-    C.conditional_check_rewrite_loop (map rule rs) (term s) steps []
-  Nothing -> False
-check (ConditionalLoop rs s ps sub) = case mapM (step rs) ps of
-  Just steps -> let subst = map (\(v,t)->([name v],term t)) sub in
-    C.conditional_check_loop (map rule rs) (term s) steps subst ||
-    C.conditional_check_rewrite_loop (map rule rs) (term s) steps subst
-  Nothing -> False
+-- Ordinary-descent evidence contains no conditional-call step. Select its
+-- generated criterion before checking (Conditional_Nontermination.thy:209-242).
+ordinaryStep (Call _ _ _ _ _ _) = False
+ordinaryStep _ = True
+
+check certificate@(ConditionalCycle rs s ps)
+  | all ordinaryStep ps = checkOrdinary certificate
+  | otherwise = case mapM (step rs) ps of
+      Just steps -> C.conditional_check (map rule rs) (term s) steps
+      Nothing -> False
+check certificate@(ConditionalLoop rs s ps sub)
+  | all ordinaryStep ps = checkOrdinary certificate
+  | otherwise = case mapM (step rs) ps of
+      Just steps -> C.conditional_check_loop (map rule rs) (term s) steps
+        (map (\(v,t)->([name v],term t)) sub)
+      Nothing -> False
 checkOrdinary (ConditionalCycle rs s ps) = case mapM (step rs) ps of
   Just steps -> C.conditional_check_rewrite_loop (map rule rs) (term s) steps []
   Nothing -> False
@@ -61,21 +66,13 @@ checkOrdinary (ConditionalLoop rs s ps sub) = case mapM (step rs) ps of
     (map (\(v,t)->([name v],term t)) sub)
   Nothing -> False
 
-main = do
-  args <- getArgs
-  case args of
-    ["--ordinary", path] -> do
-      text <- readFile path
-      case CPF4.native "conditional" (Just True) text >>= maybe (Left "invalid conditional syntax") Right . readMaybe of
-        Right cert | checkOrdinary cert -> certified
-        _ -> rejected ""
-    [path] -> do
-      text <- readFile path
-      case CPF4.native "conditional" (Just False) text >>= maybe (Left "invalid conditional syntax") Right . readMaybe of
-        Right cert | check cert -> certified
-        _ -> rejected ""
-    _ -> putStrLn "usage: ceta-conditional CERTIFICATE" >> exitFailure
-
--- Keep the existing category CLI and verdicts behind the shared dispatcher.
 run :: [String] -> IO ()
-run args = withArgs args main
+run [path] = do
+  source <- readFile path
+  (_,_,property,_,_) <- either unsupported return (CPF4.envelope source)
+  let ordinary = property == "termination"
+  wire <- either unsupported return (CPF4.native "conditional" (Just ordinary) source)
+  certificate <- maybe (unsupported "invalid conditional syntax") return (readMaybe wire)
+  if (if ordinary then checkOrdinary certificate else check certificate)
+    then certified else rejected "conditional proof obligations failed"
+run _ = usageError "expected one CPF certificate file"

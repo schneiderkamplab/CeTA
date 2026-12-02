@@ -9,8 +9,6 @@ import qualified Higher_Order_Checker as C
 import qualified Ceta.Input.Cpf4 as CPF
 import Control.Monad (replicateM)
 import Data.Char (isSpace)
-import System.Environment (getArgs, withArgs)
-import System.Exit (exitFailure)
 import Text.ParserCombinators.ReadP
 
 token :: String -> ReadP ()
@@ -338,35 +336,12 @@ terminationDiagnostics = do
                                ++ " accepted=" ++ show (C.ho_check_termination signature rs cert)]
   return (explain (0 :: Int) rules certificate)
 
-main :: IO ()
-main = do
-  args <- getArgs
-  case args of
-    ["--explain", path] -> do
-      raw <- readFile path
-      source <- either (unsupported) return (CPF.native "higherOrder" Nothing raw)
-      case readP_to_S (skipSpaces >> terminationDiagnostics) source of
-        [(lines, "")] -> mapM_ putStrLn lines
-        _ -> putStrLn "INVALID DIAGNOSTIC INPUT" >> exitFailure
-    [path] -> do
-      raw <- readFile path
-      source <- either (unsupported) return (CPF.native "higherOrder" Nothing raw)
-      case readP_to_S (skipSpaces >> check) source of
-        [((False, True), "")] -> certified
-        [((True, True), "")] -> certified
-        _ -> rejected ""
-    _ -> putStrLn "Usage: ceta-higher-order [--explain] CAPSULE" >> exitFailure
-
--- Keep the existing category CLI and verdicts behind the shared dispatcher.
 run :: [String] -> IO ()
-run ("--legacy" : args) = withArgs args main
-run args = case args of
-  [path] -> requireXML path
-  ["--explain", path] -> requireXML path
-  _ -> withArgs args main
-  where
-    requireXML path = do
-      source <- readFile path
-      case dropWhile isSpace source of
-        '<':_ -> withArgs args main
-        _ -> unsupported "CPF XML required"
+run [path] = do
+  raw <- readFile path
+  source <- either unsupported return (CPF.native "higherOrder" Nothing raw)
+  case readP_to_S (skipSpaces >> check) source of
+    [((False, True), "")] -> certified
+    [((True, True), "")] -> certified
+    _ -> rejected "higher-order proof obligations failed"
+run _ = usageError "expected one CPF certificate file"

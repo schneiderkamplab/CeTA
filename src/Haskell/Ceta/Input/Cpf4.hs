@@ -55,9 +55,7 @@ envelope source = do
   ([i],[p],[a],[q])->do empty p;empty a;return (v,i,label p,label a,q)
   _->Left "ambiguous input, property, answer or proof"
 
-native expected ordinary source
- | not ("<" `isPrefixOf` dropWhile isSpace source) = Right source
- | otherwise = do
+native expected ordinary source = do
   (version,inp,prop,ans,proof)<-envelope source
   assert (expected/="higherOrder" || version/="4.0") "higher-order certificates require CPF 5 or later"
   let kind=label proof
