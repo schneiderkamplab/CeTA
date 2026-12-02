@@ -1,6 +1,7 @@
 -- Parsing boundary only: both the higher-order obligations and the embedded
 -- first-order CPF are checked by the Isabelle-generated combined checker.
 module Ceta.Category.HigherOrderDelegation (run) where
+import Ceta.Input.Result
 
 import qualified Ceta.Input.Cpf4 as CPF
 import Ceta.Input.Characters (cachedCharacters)
@@ -100,7 +101,7 @@ main = do
     [sourceFile] -> do
       source <- readFile sourceFile
       case CPF.higherOrderDelegation source of
-        Left message -> putStrLn message >> exitFailure
+        Left message -> unsupported message
         Right (wire, cpf) -> certify wire cpf
     [sourceFile, cpfFile] -> do
       source <- readFile sourceFile
@@ -118,5 +119,5 @@ decodeA = cachedCharacters A.explode
 
 certify source cpf =
   case readP_to_S (skipSpaces >> (delegation <++ semanticDelegation <++ filteredDelegation)) source of
-    [(check, "")] | check (decodeA cpf) -> putStrLn "CERTIFIED YES"
-    _ -> putStrLn "REJECTED" >> exitFailure
+    [(check, "")] | check (decodeA cpf) -> certified
+    _ -> rejected ""

@@ -1,4 +1,5 @@
 module Ceta.Category.Rewriting (run) where
+import Ceta.Input.Result
 
 import Ceta.Input.Characters (cachedCharacters)
 import Ceta_Relative (Cert_result(..), certify_proof_composed, explode)
@@ -86,17 +87,9 @@ parse _ _ _ _ _ = do
 
 start assumptions input property answer proof =
   case certify_proof_composed assumptions input property answer proof of
-    Certified -> do
-      putStrLn "CERTIFIED"
-      exitWith ExitSuccess
-    Error message -> do
-      putStrLn "REJECTED"
-      hPutStrLn stderr message
-      exitWith (ExitFailure 1)
-    Unsupported message -> do
-      putStrLn "UNSUPPORTED"
-      hPutStrLn stderr message
-      exitWith (ExitFailure 2)
+    Certified -> certified
+    Error message -> rejected message
+    Unsupported message -> unsupported message
 
 usage :: String
 usage = "usage: ceta [(parameters) certificate | --version]\n\

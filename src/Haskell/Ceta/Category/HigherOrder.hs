@@ -3,6 +3,7 @@
 -- Isabelle-generated Higher_Order_Checker module. Numbers are nonnegative;
 -- unknown tokens, trailing data and malformed lists are rejected.
 module Ceta.Category.HigherOrder (run) where
+import Ceta.Input.Result
 
 import qualified Higher_Order_Checker as C
 import qualified Ceta.Input.Cpf4 as CPF
@@ -343,17 +344,17 @@ main = do
   case args of
     ["--explain", path] -> do
       raw <- readFile path
-      source <- either (\message -> putStrLn message >> exitFailure) return (CPF.native "higherOrder" Nothing raw)
+      source <- either (unsupported) return (CPF.native "higherOrder" Nothing raw)
       case readP_to_S (skipSpaces >> terminationDiagnostics) source of
         [(lines, "")] -> mapM_ putStrLn lines
         _ -> putStrLn "INVALID DIAGNOSTIC INPUT" >> exitFailure
     [path] -> do
       raw <- readFile path
-      source <- either (\message -> putStrLn message >> exitFailure) return (CPF.native "higherOrder" Nothing raw)
+      source <- either (unsupported) return (CPF.native "higherOrder" Nothing raw)
       case readP_to_S (skipSpaces >> check) source of
-        [((False, True), "")] -> putStrLn "CERTIFIED HO LOOP"
-        [((True, True), "")] -> putStrLn "CERTIFIED HO TERMINATION"
-        _ -> putStrLn "REJECTED" >> exitFailure
+        [((False, True), "")] -> certified
+        [((True, True), "")] -> certified
+        _ -> rejected ""
     _ -> putStrLn "Usage: ceta-higher-order [--explain] CAPSULE" >> exitFailure
 
 -- Keep the existing category CLI and verdicts behind the shared dispatcher.
@@ -368,4 +369,4 @@ run args = case args of
       source <- readFile path
       case dropWhile isSpace source of
         '<':_ -> withArgs args main
-        _ -> putStrLn "CPF 5 XML required; use --legacy for native witnesses" >> exitFailure
+        _ -> unsupported "CPF XML required"

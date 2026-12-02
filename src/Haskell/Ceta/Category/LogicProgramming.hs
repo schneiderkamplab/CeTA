@@ -1,6 +1,7 @@
 {-# LANGUAGE CPP #-}
 -- Every acceptance branch is generated from Isabelle.
 module Ceta.Category.LogicProgramming (run, runProlog) where
+import Ceta.Input.Result
 import Ceta.Input.Characters (cachedCharacters)
 import qualified Ceta.Input.Cpf6 as CPF6
 #ifdef LP_SEG_TRIPLES
@@ -56,7 +57,7 @@ main = do
   case args of
     [path] -> do
       source <- readFile path
-      input <- either (\message -> putStrLn message >> exitFailure) return (CPF6.logicProgramming source)
+      input <- either (unsupported) return (CPF6.logicProgramming source)
       let xml = decodeR input
       if
 #ifdef LP_SEG_TRIPLES
@@ -70,17 +71,17 @@ main = do
         G.check_lpc_seg_projected_certificate_xml (decodeG input) ||
 #endif
         P.check_lpc_projected_xml (decodeP input)
-        then putStrLn "CERTIFIED SOURCE-BOUND LP WITH CUT"
+        then certified
 #ifdef LP_SEG_TRIPLES
         else if T.check_lp_triple_pidp_xml (decodeT input)
-        then putStrLn "CERTIFIED LP DEPENDENCY-TRIPLE CHILD"
+        then certified
 #endif
 #ifdef LP_PROLOG_STATIC
         else if PS.check_lpc_uniform_xml (cachedCharacters PS.explode input)
-        then putStrLn "CERTIFIED SOURCE-BOUND LP WITH CUT NO"
+        then certified
 #endif
         else if N.check_lpc_no_xml (decodeN input)
-        then putStrLn "CERTIFIED SOURCE-BOUND LP WITH CUT NO"
+        then certified
         else if S.check_lpc_seg_free_certificate_xml (decodeS input) ||
                 S.check_lpc_seg_certificate_xml (decodeS input) ||
                 R.check_lpc_return_nested_constructor_xml xml ||
@@ -88,18 +89,18 @@ main = do
                 R.check_lpc_return_module_constructor_xml xml ||
                 R.check_lpc_return_constructor_xml xml || R.check_lpc_xml xml ||
                 R.check_lpc_constructor_xml xml || R.check_lpc_mgu_constructor_xml xml
-          then putStrLn "CERTIFIED SOURCE-BOUND LP WITH CUT"
+          then certified
 #ifdef LP_SEG_TRIPLES
         else if T.check_lp_initial_triples_xml (decodeT input)
-          then putStrLn "CERTIFIED TOCL09 LP"
+          then certified
 #endif
         else if R.check_lp_constructor_any_xml xml
-          then putStrLn "CERTIFIED TOCL09 LP"
+          then certified
         else if F.check_lp_finite_xml (decodeF input)
-          then putStrLn "CERTIFIED FINITE-TERM LP"
+          then certified
         else if R.check_lp_nontermination_all_xml xml
-          then putStrLn "CERTIFIED TOCL09 LP NO"
-        else putStrLn "REJECTED" >> exitFailure
+          then certified
+        else rejected ""
     _ -> putStrLn "usage: ceta-lp-seg certificate.xml" >> exitFailure
 
 -- Keep the existing category CLI and verdicts behind the shared dispatcher.
@@ -119,11 +120,11 @@ runProlog ["--diagnostics", path] = do
 #endif
 runProlog [path] = do
   source <- readFile path
-  input <- either (\message -> putStrLn message >> exitFailure) return (CPF6.prologCertificate source)
+  input <- either (unsupported) return (CPF6.prologCertificate source)
 #ifdef LP_PROLOG_STATIC
   if PS.check_lpp_static_xml (cachedCharacters PS.explode input) ||
     PS.check_lpp_undefined_xml (cachedCharacters PS.explode input)
-    then putStrLn "CERTIFIED SOURCE-BOUND STATIC PROLOG"
+    then certified
     else if
 #ifdef LP_PROLOG_CONTEXT
 #ifdef LP_PROLOG_CONTEXT_ITS
@@ -150,7 +151,7 @@ runProlog [path] = do
 #endif
       PS.check_lpp_return_triples_xml (cachedCharacters PS.explode input) ||
       PS.check_lpp_module_triples_xml (cachedCharacters PS.explode input)
-      then putStrLn "CERTIFIED SOURCE-BOUND PROLOG"
+      then certified
     else if
 #ifdef LP_PROLOG_HELPER_INTEGER_CALLS
       PHIC.check_lpp_helper_integer_calls_xml (cachedCharacters PHIC.explode input) ||
@@ -178,13 +179,13 @@ runProlog [path] = do
 #endif
       PS.check_lpp_test_no_xml (cachedCharacters PS.explode input) ||
       PS.check_lpp_integer_no_xml (cachedCharacters PS.explode input)
-      then putStrLn "CERTIFIED SOURCE-BOUND PROLOG NO"
+      then certified
     else if PS.check_lpp_static_no_xml (cachedCharacters PS.explode input) ||
       PS.check_lpp_uniform_xml (cachedCharacters PS.explode input)
-      then putStrLn "CERTIFIED SOURCE-BOUND STATIC PROLOG NO"
-      else putStrLn "REJECTED" >> exitFailure
+      then certified
+      else rejected ""
 #else
-  putStrLn "UNSUPPORTED" >> exitFailure
+  unsupported "Prolog checker unavailable in this build"
 #endif
 runProlog _ = putStrLn "usage: ceta --category prolog certificate.xml" >> exitFailure
 

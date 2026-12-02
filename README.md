@@ -62,9 +62,11 @@ context-sensitive, and unravelling proofs:
 ./ceta proof.cpf.xml
 ```
 
-Successful checking prints `CERTIFIED`; rejection exits unsuccessfully. The
-certificate specifies its input, property, answer, and proof. The following
-forms use explicit entry points in the same executable:
+Successful checking prints exactly `CERTIFIED` and exits with code 0, for every
+category and claim. `REJECTED` uses code 1, `UNSUPPORTED` uses 2, and CLI or file
+errors emit `ERROR` with code 4. Diagnostics go to standard error. The certificate
+specifies its input, property, answer, and proof. Automatic dispatch works for
+all structured categories; optional category selectors constrain that dispatch:
 
 ```sh
 # Cycle nontermination
@@ -74,7 +76,7 @@ forms use explicit entry points in the same executable:
 ./ceta --category conditional operational-no.cpf.xml
 
 # Ordinary conditional nontermination
-./ceta --category conditional --ordinary ordinary-no.cpf.xml
+./ceta --category conditional ordinary-no.cpf.xml
 
 # Ordinary conditional termination by condition erasure
 ./ceta --category conditional-erasure erasure.cpf.xml
@@ -82,13 +84,16 @@ forms use explicit entry points in the same executable:
 
 These are **CPF 4 XML certificates**, not separate proof formats. Conditional
 termination by unravelling uses the ordinary `./ceta proof.cpf.xml` entry point.
-The category switches select checking code; they do not change the certified
-rewrite semantics.
+The certificate property selects ordinary versus operational conditional
+semantics. No separate `--ordinary` flag is needed. The
+[shared CeTA/LeTA CLI contract](https://github.com/schneiderkamplab/LeTA/blob/main/docs/checker-cli.md)
+describes common options, companion fields and verdicts.
 
 The schema is [xml/cpf4.xsd](xml/cpf4.xsd), with the constructors documented in
 [CPF4.md](xml/CPF4.md). XML schema validation checks syntax; CeTA checks the proof.
 For a complete certificate, every residual obligation must be discharged; do
-not enable assumption acceptance when checking a claimed complete proof.
+not use partial proofs as complete certificates. The shared CLI returns
+`UNSUPPORTED` for `--allow-assumptions`.
 
 ## Generate certificates with Ferrum
 

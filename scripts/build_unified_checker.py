@@ -124,7 +124,11 @@ def main():
     # Package-db mutations are sequential, after independent compilations finish.
     for r in records:subprocess.run([pkg,'--package-db='+str(db),'update',r['configuration']],check=True,stdout=subprocess.DEVNULL)
     obj=out/'main';obj.mkdir(exist_ok=True);binary=out/'ceta'
-    cmd=[ghc,'-j4','-O2','-fforce-recomp','-rtsopts','-package-db',str(db),'-outputdir',str(obj)]
+    # Only CLI helpers are home modules: category adapters must come from the
+    # isolated libraries, whose generated modules intentionally remain hidden.
+    helpers=out/'cli-source'
+    shutil.copytree(ROOT/'src/Haskell/Ceta/Input',helpers/'Ceta/Input',dirs_exist_ok=True)
+    cmd=[ghc,'-j4','-O2','-fforce-recomp','-rtsopts','-package-db',str(db),'-outputdir',str(obj),'-i','-i'+str(helpers),'-package','directory']
     for r in records:cmd+=['-package-id',r['unit']]
     temporary=out/'ceta.linked'
     cmd+=['--make',str(ROOT/'src/Haskell/Main_Unified.hs'),'-o',str(temporary)]

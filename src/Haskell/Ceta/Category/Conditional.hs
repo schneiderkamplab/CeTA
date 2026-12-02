@@ -1,6 +1,7 @@
 -- Native conditional descent certificates. All original rules and ordered
 -- conditions are retained. The generated checker validates every step.
 module Ceta.Category.Conditional (run) where
+import Ceta.Input.Result
 import qualified Ceta.Input.Cpf4 as CPF4
 import qualified Conditional_Checker as C
 import System.Environment (getArgs, withArgs)
@@ -66,13 +67,13 @@ main = do
     ["--ordinary", path] -> do
       text <- readFile path
       case CPF4.native "conditional" (Just True) text >>= maybe (Left "invalid conditional syntax") Right . readMaybe of
-        Right cert | checkOrdinary cert -> putStrLn "CERTIFIED"
-        _ -> putStrLn "REJECTED" >> exitFailure
+        Right cert | checkOrdinary cert -> certified
+        _ -> rejected ""
     [path] -> do
       text <- readFile path
       case CPF4.native "conditional" (Just False) text >>= maybe (Left "invalid conditional syntax") Right . readMaybe of
-        Right cert | check cert -> putStrLn "CERTIFIED"
-        _ -> putStrLn "REJECTED" >> exitFailure
+        Right cert | check cert -> certified
+        _ -> rejected ""
     _ -> putStrLn "usage: ceta-conditional CERTIFICATE" >> exitFailure
 
 -- Keep the existing category CLI and verdicts behind the shared dispatcher.

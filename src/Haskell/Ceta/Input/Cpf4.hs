@@ -1,5 +1,5 @@
 -- Strict CPF 4 data parsing. No mathematical acceptance lives in this module.
-module Ceta.Input.Cpf4 (native, higherOrderDelegation, parseXML, renderXML, XML(..), elems, scalar, field, envelope) where
+module Ceta.Input.Cpf4 (native, higherOrderDelegation, parseXML, renderXML, XML(..), elems, scalar, field, envelope, versionTag, inputTag, proofTag) where
 import Ceta.Input.Cpf4Grammar
 import Control.Monad (guard, unless)
 import Data.Char (isSpace, isAlphaNum, chr)
@@ -112,3 +112,29 @@ higherOrderDelegation source = do
  let cleanRoot = Element "certificationProblem" [] [if label c=="proof" then Element "proof" [] [cleanProof] else c | c<-cs]
  wire <- native "higherOrder" Nothing (renderXML cleanRoot)
  return (wire,renderXML child)
+
+-- Inspect only the structured envelope prefix for routing. The selected native
+-- checker still validates the entire document; no verdict-based fallback occurs.
+opening expected = do
+ char '<'; n <- name; guard (n == expected); _ <- many attribute; skipSpaces; char '>'; skipSpaces
+header = do
+ skipSpaces
+ optional (string "<?xml" >> munch (/='?') >> string "?>" >> skipSpaces)
+ opening "certificationProblem"
+ v <- node 1; guard (label v == "cpfVersion"); skipSpaces
+ t <- node 1; guard (label t == "lookupTables"); skipSpaces
+ pure v
+prefixTag parser source = case readP_to_S parser source of
+ [(tag, _)] -> Right tag
+ _ -> Left "invalid CPF envelope prefix"
+versionTag = prefixTag $ do
+ v <- header
+ either (const pfail) pure (scalar v)
+inputTag = prefixTag $ do
+ header; opening "input"; char '<'; name
+proofTag = prefixTag $ do
+ header
+ i <- node 1; guard (label i == "input"); skipSpaces
+ p <- node 1; guard (label p == "property"); skipSpaces
+ a <- node 1; guard (label a == "answer"); skipSpaces
+ opening "proof"; char '<'; name

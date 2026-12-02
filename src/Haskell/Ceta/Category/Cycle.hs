@@ -2,6 +2,7 @@
 -- The explicit constructors fix the claimed relation to cycle rewriting.
 -- This is a native cycle certificate format, not ordinary SRS CPF.
 module Ceta.Category.Cycle (run) where
+import Ceta.Input.Result
 
 import qualified Ceta.Input.Cpf4 as CPF4
 import Prelude hiding (Word)
@@ -45,8 +46,8 @@ main = do
     [path] -> do
       text <- readFile path
       case CPF4.native "cycle" Nothing text >>= maybe (Left "invalid cycle syntax") Right . readMaybe of
-        Right certificate | check certificate -> putStrLn "CERTIFIED"
-        _ -> putStrLn "REJECTED" >> exitFailure
+        Right certificate | check certificate -> certified
+        _ -> rejected ""
     _ -> putStrLn "usage: ceta-cycle CYCLE-CERTIFICATE" >> exitFailure
 
 -- Keep the existing category CLI and verdicts behind the shared dispatcher.

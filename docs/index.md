@@ -75,3 +75,5 @@ okf_version: "0.2"
 - [CPF 6 user guide](../xml/CPF6.md) — LP, cut and Prolog certificate semantics and checking commands.
 
 - [CPF 6 validation](cpf6-validation.md) — Certificate integration, compatibility and oracle-guided replay evidence.
+
+- [Shared CeTA/LeTA CLI contract](https://github.com/schneiderkamplab/LeTA/blob/main/docs/checker-cli.md) — Interface alignment under integration; release gates remain pending.
