@@ -1,5 +1,5 @@
 -- CPF 6 LP envelope decoding only. Mathematical checks remain generated Isabelle.
-module Ceta.Input.Cpf6 (logicProgramming, prologCertificate) where
+module Ceta.Input.Cpf6 (DecodeError(..), logicProgramming, prologCertificate) where
 import qualified Ceta.Input.Cpf4 as X
 import Control.Monad (unless, zipWithM, mapM_)
 import Data.Char (isSpace)
@@ -7,7 +7,17 @@ import Data.List (isPrefixOf)
 
 label (X.Element n _ _) = n
 label _ = ""
-assert b message = unless b (Left message)
+data DecodeError = Unsupported String | Rejected String deriving (Eq, Show)
+
+assert b message = unless b (Left (Unsupported message))
+requireMatch b message = unless b (Left (Rejected message))
+
+-- Preserve structural parser failures while distinguishing failed source binding.
+fromXML = either (Left . Unsupported) Right
+parseXML = fromXML . X.parseXML
+elems = fromXML . X.elems
+scalar = fromXML . X.scalar
+envelope = fromXML . X.envelope
 
 -- Require a CPF envelope before reconstructing any internal native input.
 through end [] = []
@@ -20,11 +30,11 @@ prolog source = let s = dropWhile isSpace source in
 isEnvelope source = takeWhile (\c -> not (isSpace c) && c /= '>' && c /= '/') source == "<certificationProblem"
 
 -- Every public proof binds its source and claim in a CPF 6 envelope.
-logicProgramming :: String -> Either String String
+logicProgramming :: String -> Either DecodeError String
 logicProgramming source
-  | not (isEnvelope (prolog source)) = Left "expected CPF 6 certificationProblem"
+  | not (isEnvelope (prolog source)) = Left (Unsupported "expected CPF 6 certificationProblem")
   | otherwise = do
-    (version,input,property,answer,proof) <- X.envelope (prolog source)
+    (version,input,property,answer,proof) <- envelope (prolog source)
     assert (version == "6.0") "logic-programming additions require CPF 6"
     if label input == "logicProgramWithCutInput"
       then cutCertificate input property answer proof
@@ -33,10 +43,10 @@ logicProgramming source
       else do
         assert (label input == "logicProgramInput") "expected logicProgramInput"
         assert (property == "termination") "LP proof requires a termination property"
-        fields <- X.elems input
+        fields <- elems input
         assert (map label fields == ["resolutionSemantics","program","query"]) "invalid LP input fields"
         let [semantics,program,query] = fields
-        mode <- X.scalar semantics
+        mode <- scalar semantics
         let spec = case label proof of
               "lpInitialDependencyTriplesProof" -> Just ("infiniteTrees","yes",["returns","fallback","programContinuations","marks","argumentFilter","ranks","components","triples","tripleContinuations"],5)
               "lpSymbolicGraphTerminationProof" -> Just ("infiniteTrees","yes",["fuel","root","nodes","rules","trsTerminationProof"],1)
@@ -57,9 +67,9 @@ logicProgramming source
               "lpAnswerGraphTerminationProof" -> Just ("infiniteTrees","yes",["fuel","root","nodes","lpTerminationChild"],1)
               "lpConstructorQDpTerminationProof" -> Just ("infiniteTrees","yes",["returns","fallback","continuations","marks","argumentFilter","seed","dpProof"],5)
               _ -> Nothing
-        (expectedMode,expectedAnswer,baseNames,queryIndex) <- maybe (Left "unsupported LP constructor") Right spec
+        (expectedMode,expectedAnswer,baseNames,queryIndex) <- maybe (Left (Unsupported "unsupported LP constructor")) Right spec
         assert (mode == expectedMode && answer == expectedAnswer) "LP proof/semantics/answer mismatch"
-        evidence <- X.elems proof
+        evidence <- elems proof
         let names = if label proof == "lpConstructorQDpTerminationProof" && "normalSubstitutions" `elem` map label evidence
               then init baseNames ++ ["normalSubstitutions",last baseNames] else baseNames
             childTags = ["lpTocl09TerminationProof","lpTocl09PiDpTerminationProof","lpTocl09PiDpModeTerminationProof","lpTerminationChild"]
@@ -68,7 +78,7 @@ logicProgramming source
         assert (map label evidence == expected ||
           (label proof == "lpTocl09PatternLoopProof" && map label evidence == expected ++ ["acceleration"])) "invalid LP proof fields"
         let decodeChild name node = if name `elem` childTags then do
-              child <- logicProgramming (X.renderXML node) >>= X.parseXML
+              child <- logicProgramming (X.renderXML node) >>= parseXML
               assert (if name == "lpTerminationChild" then label child `elem` ["lpTocl09TerminationProof","lpConstructorQDpTerminationProof"]
                 else label child == name) "LP child constructor mismatch"
               return child
@@ -104,23 +114,23 @@ cutCertificate input property answer proof = do
         "lpCutConstructorGraphTerminationProof" -> Just ("orderedCut","yes",["fuel","root","nodes","actions","residual","predicateEncoding","dataEncoding","lpConstructorQDpTerminationProof"])
         "lpCutMguConstructorGraphTerminationProof" -> Just ("orderedCutMgu","yes",["fuel","root","nodes","freeBlocks","actions","residual","predicateEncoding","dataEncoding","lpConstructorQDpTerminationProof"])
         _ -> Nothing
-  (expectedMode,expectedAnswer,names) <- maybe (Left "unsupported cut constructor") Right spec
+  (expectedMode,expectedAnswer,names) <- maybe (Left (Unsupported "unsupported cut constructor")) Right spec
   assert (answer == expectedAnswer) "cut answer mismatch"
-  fields <- X.elems input
+  fields <- elems input
   assert (map label fields == ["executionSemantics","program","query"]) "invalid cut input"
   let [semantics,program,query] = fields
-  mode <- X.scalar semantics
+  mode <- scalar semantics
   assert (mode == expectedMode) "cut execution semantics mismatch"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid cut query"
-  evidence <- X.elems proof
+  evidence <- elems proof
   let isChild n = n `elem` ["lpTocl09TerminationProof","lpConstructorQDpTerminationProof","lpDependencyTriplesPiDpProof"]
   assert (map label evidence == map (\n -> if isChild n then "certificationProblem" else n) names) "invalid cut fields"
   let decodeChild name n = if isChild name then do
-        child <- logicProgramming (X.renderXML n) >>= X.parseXML
+        child <- logicProgramming (X.renderXML n) >>= parseXML
         if label proof `elem` ["lpCutReturnDependencyTriplesProof","lpCutReturnModuleDependencyTriplesProof","lpCutReturnComposedDependencyTriplesProof","lpCutReturnNestedDependencyTriplesProof"] && name == "lpDependencyTriplesPiDpProof" then do
           assert (label child == "lpInitialDependencyTriplesProof") "return triples require initial-triples child"
-          fields <- X.elems child
+          fields <- elems child
           assert (map label fields == ["lpDependencyTriplesPiDpProof"]) "invalid initial-triples wrapper"
           return (head fields)
         else do
@@ -135,12 +145,12 @@ cutCertificate input property answer proof = do
 tripleCertificate input property answer proof = do
   assert (property == "termination" && answer == "yes") "triple claim mismatch"
   assert (label proof `elem` ["lpDependencyTriplesPiDpProof","lpDependencyTriplesConstructorProof"]) "triple constructor mismatch"
-  fields <- X.elems input
+  fields <- elems input
   assert (map label fields == ["resolutionSemantics","triples","program","query"]) "invalid triple input"
   let [semantics,triples,program,query] = fields
-  mode <- X.scalar semantics
+  mode <- scalar semantics
   assert (mode == "infiniteTrees") "triple semantics mismatch"
-  evidence <- X.elems proof
+  evidence <- elems proof
   let constructor = label proof == "lpDependencyTriplesConstructorProof"
       hasNfs = any ((== "normalSubstitutions") . label) evidence
       ending = if constructor then ["seed"] ++ (if hasNfs then ["normalSubstitutions"] else []) ++ ["dpProof"] else ["ranks","components"]
@@ -151,9 +161,9 @@ tripleCertificate input property answer proof = do
 -- Independent return residuals carry complete CPF LP children too.
 returnResiduals node@(X.Element name attrs _) = do
   if name == "residualCertificate" then do
-    fields <- X.elems node
+    fields <- elems node
     assert (map label fields == ["residual","predicateEncoding","dataEncoding","certificationProblem"]) "invalid return residual fields"
-    child <- logicProgramming (X.renderXML (last fields)) >>= X.parseXML
+    child <- logicProgramming (X.renderXML (last fields)) >>= parseXML
     assert (label child == "lpConstructorQDpTerminationProof") "return residual child constructor mismatch"
     return (X.Element name attrs (take 3 fields ++ [child]))
   else case node of
@@ -166,20 +176,20 @@ returnResiduals node = Right node
 -- Compare source trees without losing scalar whitespace or entity fragments.
 sourceTree n@(X.Element tag [] cs) =
   if any (\c -> case c of X.Element _ _ _ -> True; _ -> False) cs
-  then do es <- X.elems n; cleaned <- mapM sourceTree es; return (X.Element tag [] cleaned)
-  else do value <- X.scalar n; return (X.Element tag [] [X.Text value])
-sourceTree _ = Left "invalid source tree"
+  then do es <- elems n; cleaned <- mapM sourceTree es; return (X.Element tag [] cleaned)
+  else do value <- scalar n; return (X.Element tag [] [X.Text value])
+sourceTree _ = Left (Unsupported "invalid source tree")
 
-prologCertificate :: String -> Either String String
+prologCertificate :: String -> Either DecodeError String
 prologCertificate source
-  | not (isEnvelope (prolog source)) = Left "expected CPF 6 certificationProblem"
+  | not (isEnvelope (prolog source)) = Left (Unsupported "expected CPF 6 certificationProblem")
   | otherwise = do
-    (version,input,property,answer,proof) <- X.envelope (prolog source)
+    (version,input,property,answer,proof) <- envelope (prolog source)
     assert (version == "6.0" && label input == "prologInput" && property == "termination") "expected CPF6 Prolog source claim"
-    fields <- X.elems input
+    fields <- elems input
     assert (map label fields == ["executionProfile","program","query"]) "invalid Prolog source fields"
     let [profile,program,query] = fields
-    mode <- X.scalar profile
+    mode <- scalar profile
     if maybe False (const True) (prologSourceSpec (label proof)) then
       prologSourceCertificate mode program query answer proof
     else if label proof == "prologUndefinedQueryProof" then
@@ -204,80 +214,80 @@ prologCertificate source
             "prologStaticNonterminationProof" -> Just ("no","lpCutSourceNonterminationProof")
             "prologStaticUniformRecursionProof" -> Just ("no","lpCutUniformRecursionProof")
             _ -> Nothing
-      (expected,childTag) <- maybe (Left "unsupported Prolog CPF6 constructor") Right spec
+      (expected,childTag) <- maybe (Left (Unsupported "unsupported Prolog CPF6 constructor")) Right spec
       assert (answer == expected) "Prolog answer mismatch"
-      evidence <- X.elems proof
+      evidence <- elems proof
       assert (map label evidence == ["predicates","certificationProblem"]) "invalid Prolog evidence"
       let [predicates,childCPF] = evidence
       raw <- logicProgramming (X.renderXML childCPF)
-      child <- X.parseXML raw
+      child <- parseXML raw
       assert (label child == childTag) "Prolog child constructor mismatch"
-      childFields <- X.elems child
+      childFields <- elems child
       assert (take 3 (map label childFields) == ["program","predicate","modes"]) "invalid Prolog child source"
-      queryFields <- X.elems query
+      queryFields <- elems query
       assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
       outer <- mapM sourceTree (program:queryFields)
       inner <- mapM sourceTree (take 3 childFields)
-      assert (outer == inner) "Prolog source/child mismatch"
+      requireMatch (outer == inner) "Prolog source/child mismatch"
       return (X.renderXML (X.Element (label proof) [] [X.Element "profile" [] [X.Text mode],predicates,child]))
 
 
 -- Validate the complete typed program before deriving its definition list.
 -- Clause bodies may contain arbitrary supported source goals: they are unreachable.
 cutTerm n = case label n of
-  "var" -> X.scalar n >> return ()
+  "var" -> scalar n >> return ()
   "funapp" -> do
-    fields <- X.elems n
+    fields <- elems n
     assert (not (null fields)) "missing cut function symbol"
     let symbol = head fields
-    if label symbol == "user" then X.scalar symbol >> return ()
+    if label symbol == "user" then scalar symbol >> return ()
     else do
       assert (label symbol `elem` ["bangSymbol","commaSymbol","equalsSymbol","trueSymbol","failSymbol","callSymbol"]) "unknown cut symbol"
-      empty <- X.elems symbol
+      empty <- elems symbol
       assert (null empty) "nonempty cut symbol"
     mapM_ cutTerm (tail fields)
-  _ -> Left "expected cut term"
+  _ -> Left (Unsupported "expected cut term")
 
 cutGoal n = case label n of
   "cut" -> do
-    value <- X.scalar n
+    value <- scalar n
     assert (not (null value) && all (`elem` ['0'..'9']) value) "expected cut natural"
-  tag | tag `elem` ["true","fail"] -> X.elems n >>= \cs -> assert (null cs) "nonempty cut constant"
+  tag | tag `elem` ["true","fail"] -> elems n >>= \cs -> assert (null cs) "nonempty cut constant"
   tag | tag `elem` ["atom","meta","unify"] -> do
-    cs <- X.elems n
+    cs <- elems n
     assert (length cs == if tag == "unify" then 2 else 1) "invalid cut goal operands"
     mapM_ cutTerm cs
-  _ -> Left "unknown cut goal"
+  _ -> Left (Unsupported "unknown cut goal")
 
 programDefinitions program = do
-  clauses <- X.elems program
+  clauses <- elems program
   entries <- mapM clause clauses
   return (concat entries)
   where
     clause n = do
       assert (label n == "clause") "expected cut clause"
-      cs <- X.elems n
+      cs <- elems n
       assert (map label cs == ["head","body"]) "invalid source clause"
-      hs <- X.elems (head cs)
+      hs <- elems (head cs)
       assert (length hs == 1) "invalid clause head"
       cutTerm (head hs)
-      X.elems (last cs) >>= mapM_ cutGoal
+      elems (last cs) >>= mapM_ cutGoal
       if label (head hs) /= "funapp" then return [] else do
-        terms <- X.elems (head hs)
+        terms <- elems (head hs)
         if label (head terms) /= "user" then return [] else do
-          name <- X.scalar (head terms)
+          name <- scalar (head terms)
           return [X.Element "signature" [] [X.Element "name" [] [X.Text name],
             X.Element "arity" [] [X.Text (show (length (tail terms)))]]]
 
 undefinedCertificate mode program query answer proof = do
   assert (answer == "yes") "undefined entry requires YES"
-  evidence <- X.elems proof
+  evidence <- elems proof
   assert (map label evidence == ["definitions"]) "invalid undefined-entry evidence"
   derived <- programDefinitions program
-  supplied <- X.elems (head evidence) >>= mapM sourceTree
+  supplied <- elems (head evidence) >>= mapM sourceTree
   expected <- mapM sourceTree derived
   assert (supplied == expected) "definition signatures do not match complete source"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   return (X.renderXML (X.Element "prologUndefinedQueryProof" []
     ([X.Element "profile" [] [X.Text mode],head evidence] ++ queryFields)))
@@ -285,13 +295,13 @@ undefinedCertificate mode program query answer proof = do
 -- Primitive Prolog return tables expose a full initial-LP triple obligation.
 prologContextCertificate mode program query answer proof = do
   assert (answer == "yes") "contextual Prolog proof requires YES"
-  fields <- X.elems proof
+  fields <- elems proof
   assert (map label fields == ["fuel","root","nodes","returnStates","contexts","typings",
     "prologSuccessTransferContract","returnSymbol","returnArity","actions","residual",
     "predicateEncoding","dataEncoding","certificationProblem"]) "invalid contextual Prolog fields"
-  child <- logicProgramming (X.renderXML (last fields)) >>= X.parseXML
+  child <- logicProgramming (X.renderXML (last fields)) >>= parseXML
   assert (label child == "lpDependencyTriplesPiDpProof") "contextual Prolog requires dependency-triples child"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   let moduleTag = if label proof == "prologContextComposedDependencyTriplesProof" then "prologContextComposed" else "prologContextModule"
       contextModule = X.Element moduleTag [] (program : take 11 fields)
@@ -300,68 +310,68 @@ prologContextCertificate mode program query answer proof = do
 
 prologStableGuardedCertificate mode program query answer proof = do
   assert (answer == "yes") "stable guarded Prolog proof requires YES"
-  fields <- X.elems proof
+  fields <- elems proof
   assert (map label fields == ["fuel","chainPredicate","triples","successProgram","prologSuccessTransferContract",
     "contexts","roots","components","observedTriples","guardedDescents","argumentProjection","prologStableNumericComponent"])
     "invalid stable guarded Prolog fields"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   return (X.renderXML (X.Element (label proof) []
     ([X.Element "profile" [] [X.Text mode],program] ++ queryFields ++ fields)))
 
 prologFiniteDirectCertificate mode program query answer proof = do
   assert (answer == "yes") "finite direct Prolog proof requires YES"
-  fields <- X.elems proof
+  fields <- elems proof
   assert (map label fields == ["signatures","prologEvaluationControl","freeKnowledge"]) "invalid finite direct Prolog fields"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   return (X.renderXML (X.Element (label proof) []
     ([X.Element "profile" [] [X.Text mode],program] ++ queryFields ++ fields)))
 
 prologEstablishedCertificate mode program query answer proof = do
   assert (answer == "yes") "established Prolog proof requires YES"
-  fields <- X.elems proof
+  fields <- elems proof
   assert (map label fields == ["fuel","chainPredicate","triples","successProgram","prologSuccessTransferContract",
     "contexts","roots","components","predicateEncoding","dataEncoding","certificationProblem"]) "invalid established Prolog fields"
-  child <- logicProgramming (X.renderXML (last fields)) >>= X.parseXML
+  child <- logicProgramming (X.renderXML (last fields)) >>= parseXML
   let expectedChild = if label proof `elem` ["prologEstablishedSEGConstructorTriplesProof","prologEstablishedFiniteSEGConstructorTriplesProof"] then "lpDependencyTriplesConstructorProof" else "lpDependencyTriplesPiDpProof"
   assert (label child == expectedChild) "established Prolog child constructor mismatch"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   return (X.renderXML (X.Element (label proof) []
     ([X.Element "profile" [] [X.Text mode],program] ++ queryFields ++ take 10 fields ++ [child])))
 
 prologReturnCertificate mode program query answer proof = do
   assert (answer == "yes") "Prolog return proof requires YES"
-  fields <- X.elems proof
+  fields <- elems proof
   assert (map label fields == ["fuel","root","nodes","returnStates","returnSymbol","returnArity",
     "actions","residual","predicateEncoding","dataEncoding","certificationProblem"]) "invalid Prolog return fields"
-  child <- logicProgramming (X.renderXML (last fields)) >>= X.parseXML
+  child <- logicProgramming (X.renderXML (last fields)) >>= parseXML
   assert (label child == "lpInitialDependencyTriplesProof") "Prolog return requires initial-triples child"
-  inner <- X.elems child
+  inner <- elems child
   assert (map label inner == ["lpDependencyTriplesPiDpProof"]) "invalid initial-triples child"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   return (X.renderXML (X.Element (label proof) []
     ([X.Element "profile" [] [X.Text mode],program] ++ queryFields ++ take 10 fields ++ inner)))
 
 prologTestNoCertificate mode program query answer proof = do
   assert (answer == "no") "Prolog test nontermination requires NO"
-  fields <- X.elems proof
+  fields <- elems proof
   let expected = if label proof == "prologRationalSourceNonterminationProof"
         then ["predicates","fuel","arguments","graph","anchors","variable","rhs","bindingRoot","call","callRoot","before","after","prefix","loop"]
         else ["predicates","fuel","arguments","core","before","after","prefix","loop"]
   assert (map label fields == expected) "invalid Prolog nontermination fields"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   return (X.renderXML (X.Element (label proof) []
     ([X.Element "profile" [] [X.Text mode],head fields,program] ++ queryFields ++ tail fields)))
 
 prologIntegerNoCertificate mode program query answer proof = do
   assert (answer == "no") "Prolog integer nontermination requires NO"
-  fields <- X.elems proof
+  fields <- elems proof
   assert (map label fields == ["fuel","arguments","core","before","after","prefix","loop"]) "invalid Prolog integer nontermination fields"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   return (X.renderXML (X.Element (label proof) []
     ([X.Element "profile" [] [X.Text mode],program] ++ queryFields ++ fields)))
@@ -395,11 +405,11 @@ sourceNames (s:ss) ns =
        _ -> optional && sourceNames ss ns
 
 prologSourceCertificate mode program query answer proof = do
-  (expected,names) <- maybe (Left "unknown Prolog source form") Right (prologSourceSpec (label proof))
+  (expected,names) <- maybe (Left (Unsupported "unknown Prolog source form")) Right (prologSourceSpec (label proof))
   assert (answer == expected) "Prolog source answer mismatch"
-  evidence <- X.elems proof
+  evidence <- elems proof
   assert (sourceNames names (map label evidence)) "invalid Prolog source evidence fields"
-  queryFields <- X.elems query
+  queryFields <- elems query
   assert (map label queryFields == ["predicate","modes"]) "invalid Prolog query"
   let (version,body) = if take 1 names == ["version"] then splitAt 1 evidence else ([],evidence)
   return (X.renderXML (X.Element (label proof) []

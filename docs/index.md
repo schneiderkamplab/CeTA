@@ -3,6 +3,8 @@ okf_version: "0.2"
 ---
 # docs
 
+- [Prolog source-binding verdict](prolog-source-verdict.md) — Reject mismatched sources consistently with LeTA.
+
 - [CPF 5 user guide](../xml/CPF5.md) — ITS and higher-order XML, examples and checking commands.
 
 - [CPF 4 user guide](../xml/CPF4.md) — Format, examples and checker commands.

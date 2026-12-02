@@ -50,11 +50,15 @@ import qualified Prolog_Partial_Integer_Calls_Generated as PPIC
 import qualified Prolog_Integer_Calls_Generated as PIC
 #endif
 
+decodeFailure :: CPF6.DecodeError -> IO a
+decodeFailure (CPF6.Unsupported message) = unsupported message
+decodeFailure (CPF6.Rejected message) = rejected message
+
 -- Select exactly one generated criterion from the validated CPF constructor.
 run :: [String] -> IO ()
 run [path] = do
   source <- readFile path
-  input <- either unsupported return (CPF6.logicProgramming source)
+  input <- either decodeFailure return (CPF6.logicProgramming source)
   root <- either unsupported return (X.parseXML input)
   let tag (X.Element name _ _) = name
       tag _ = ""
@@ -118,7 +122,7 @@ run _ = usageError "expected one CPF certificate file"
 runProlog :: [String] -> IO ()
 runProlog [path] = do
   source <- readFile path
-  input <- either unsupported return (CPF6.prologCertificate source)
+  input <- either decodeFailure return (CPF6.prologCertificate source)
   root <- either unsupported return (X.parseXML input)
   let tag (X.Element name _ _) = name
       tag _ = ""
