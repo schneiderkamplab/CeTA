@@ -69,7 +69,11 @@ checkOrdinary (ConditionalLoop rs s ps sub) = case mapM (step rs) ps of
 run :: [String] -> IO ()
 run [path] = do
   source <- readFile path
-  (_,_,property,_,_) <- either unsupported return (CPF4.envelope source)
+  (_,_,property,answer,proof) <- either unsupported return (CPF4.envelope source)
+  case (proof, answer) of
+    (CPF4.Element kind _ _, "yes") | kind `elem` ["ConditionalCycle", "ConditionalLoop"] ->
+      rejected "conditional nontermination proof contradicts the declared YES answer"
+    _ -> return ()
   let ordinary = property == "termination"
   wire <- either unsupported return (CPF4.native "conditional" (Just ordinary) source)
   certificate <- maybe (unsupported "invalid conditional syntax") return (readMaybe wire)

@@ -1,5 +1,5 @@
 -- Strict CPF 4 data parsing. No mathematical acceptance lives in this module.
-module Ceta.Input.Cpf4 (native, higherOrderDelegation, parseXML, renderXML, XML(..), elems, scalar, field, envelope, versionTag, inputTag, proofTag) where
+module Ceta.Input.Cpf4 (native, higherOrderDelegation, parseXML, renderXML, XML(..), elems, scalar, field, envelope, versionTag, inputTag, proofTag, higherAnswerMismatch) where
 import Ceta.Input.Cpf4Grammar
 import Control.Monad (guard, unless)
 import Data.Char (isSpace, isAlphaNum, chr)
@@ -136,3 +136,11 @@ proofTag = prefixTag $ do
  p <- node 1; guard (label p == "property"); skipSpaces
  a <- node 1; guard (label a == "answer"); skipSpaces
  opening "proof"; char '<'; name
+
+-- The grammar fixes the polarity of each recognized higher-order constructor.
+higherAnswerMismatch source = case envelope source of
+ Right (_,_,_,answer,proof) -> case lookup (label proof) roots of
+  Just spec -> category spec == "higherOrder" && answer `elem` ["yes","no"]
+    && (answer == "yes") /= yes spec
+  Nothing -> False
+ Left _ -> False

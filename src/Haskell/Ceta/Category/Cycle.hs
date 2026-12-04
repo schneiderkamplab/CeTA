@@ -40,7 +40,15 @@ check (CycleMorphism rs pivot alphabet images traces marked mirrored) =
 run :: [String] -> IO ()
 run [path] = do
   source <- readFile path
-  wire <- either unsupported return (CPF4.native "cycle" Nothing source)
-  certificate <- maybe (unsupported "invalid cycle syntax") return (readMaybe wire)
+  -- Unknown formats/criteria are unsupported. Once a known cycle criterion is
+  -- selected, malformed data and incompatible claims are invalid certificates.
+  version <- either rejected return (CPF4.versionTag source)
+  if version `elem` ["3.0","4.0","5.0","6.0"] then pure ()
+    else unsupported "unsupported CPF version"
+  constructor <- either rejected return (CPF4.proofTag source)
+  if constructor `elem` ["CycleTransport","CycleEmbedding","CycleMorphism"] then pure ()
+    else unsupported "unknown cycle certificate constructor"
+  wire <- either rejected return (CPF4.native "cycle" Nothing source)
+  certificate <- maybe (rejected "invalid cycle syntax") return (readMaybe wire)
   if check certificate then certified else rejected "cycle proof obligations failed"
 run _ = usageError "expected one CPF certificate file"

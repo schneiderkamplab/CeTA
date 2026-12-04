@@ -1,13 +1,14 @@
 -- Shared CLI and routing only. Acceptance remains in generated checkers.
 module Main (main) where
 import System.Environment (getArgs)
-import System.IO (openTempFile, hPutStr, hClose)
+import System.IO (openTempFile, hPutStr, hClose, withFile, IOMode(ReadMode), hGetContents)
 import System.Directory (getTemporaryDirectory, removeFile)
-import Control.Exception (IOException, catch, bracket)
+import Control.Exception (IOException, catch, bracket, evaluate)
 import Data.List (isPrefixOf)
 import qualified Ceta.Input.CLI as CLI
 import qualified Ceta.Input.Cpf4 as XML
 import Ceta.Input.Result
+import Ceta.Input.Version (cpf3Extension)
 import qualified Ceta.Category.Rewriting as Rewriting
 import qualified Ceta.Category.Cycle as Cycle
 import qualified Ceta.Category.Conditional as Conditional
@@ -49,8 +50,19 @@ dispatch args = case CLI.parse args of
            (\(name, handle) -> do hClose handle; removeFile name)
            (\(name, handle) -> do hPutStr handle document; hClose handle; route input document name)
 
-route input source path = case input of
- "lts" -> ITS.run [path]
+route input source path = do
+ version <- either unsupported pure (XML.versionTag source)
+ -- Scan a separate lazy stream so retaining the parser's input does not force
+ -- multi-gigabyte certificates into memory before generated checking starts.
+ extension <- if version == "3.0"
+   then withFile path ReadMode (\handle -> hGetContents handle >>= evaluate . cpf3Extension)
+   else pure Nothing
+ case extension of
+   Just constructor -> rejected (constructor ++ " requires CPF 4 or later")
+   Nothing -> routeChecked input source path
+
+routeChecked input source path = case input of
+ "lts" -> either unsupported (const (ITS.run [path])) (XML.proofTag source)
  "cycleInput" -> Cycle.run [path]
  "conditionalInput" -> Conditional.run [path]
  "ctrsInput" -> do
@@ -59,7 +71,8 @@ route input source path = case input of
    else Rewriting.run [path]
  "higherOrderInput" -> do
    proof <- either unsupported pure (XML.proofTag source)
-   if "ho-ceta-" `isPrefixOf` proof then HigherOrderDelegation.run [path]
+   if XML.higherAnswerMismatch source then rejected "higher-order answer/proof mismatch"
+   else if "ho-ceta-" `isPrefixOf` proof then HigherOrderDelegation.run [path]
    else HigherOrder.run [path]
  "logicProgramInput" -> LogicProgramming.run [path]
  "logicProgramTriplesInput" -> LogicProgramming.run [path]
