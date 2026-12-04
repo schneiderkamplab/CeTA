@@ -68,7 +68,8 @@ logicProgramming source
               "lpConstructorQDpTerminationProof" -> Just ("infiniteTrees","yes",["returns","fallback","continuations","marks","argumentFilter","seed","dpProof"],5)
               _ -> Nothing
         (expectedMode,expectedAnswer,baseNames,queryIndex) <- maybe (Left (Unsupported "unsupported LP constructor")) Right spec
-        assert (mode == expectedMode && answer == expectedAnswer) "LP proof/semantics/answer mismatch"
+        requireMatch (answer == expectedAnswer) "LP proof contradicts the declared answer"
+        assert (mode == expectedMode) "LP proof/semantics mismatch"
         evidence <- elems proof
         let names = if label proof == "lpConstructorQDpTerminationProof" && "normalSubstitutions" `elem` map label evidence
               then init baseNames ++ ["normalSubstitutions",last baseNames] else baseNames
@@ -115,7 +116,7 @@ cutCertificate input property answer proof = do
         "lpCutMguConstructorGraphTerminationProof" -> Just ("orderedCutMgu","yes",["fuel","root","nodes","freeBlocks","actions","residual","predicateEncoding","dataEncoding","lpConstructorQDpTerminationProof"])
         _ -> Nothing
   (expectedMode,expectedAnswer,names) <- maybe (Left (Unsupported "unsupported cut constructor")) Right spec
-  assert (answer == expectedAnswer) "cut answer mismatch"
+  requireMatch (answer == expectedAnswer) "cut proof contradicts the declared answer"
   fields <- elems input
   assert (map label fields == ["executionSemantics","program","query"]) "invalid cut input"
   let [semantics,program,query] = fields
