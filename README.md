@@ -30,6 +30,10 @@ existing LP, LP-with-cut and Prolog checker interfaces. See the
 recursive proof forms and migration. LeTA records its actual Ferrum LP/cut
 coverage in the [LP/cut validation report](https://github.com/schneiderkamplab/LeTA/blob/main/docs/ferrum-lp-cpf6-release-validation.md).
 
+The [stopped Prolog table repair](docs/prolog-stopped-table-guards.md) fixes
+12 malformed-certificate crashes through verified length checks. The unified
+checker returns `REJECTED`; all focused and paired preservation gates pass.
+
 ## Build the unified checker
 
 Requirements: Python 3, GNU Make, GHC and `ghc-pkg` (with `base` and `array`), and

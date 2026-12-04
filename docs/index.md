@@ -3,6 +3,8 @@ okf_version: "0.2"
 ---
 # docs
 
+- [Stopped Prolog table bounds](prolog-stopped-table-guards.md) — All 12 crashes fixed; verified export and paired regression gates pass.
+
 - [Prolog source-binding verdict](prolog-source-verdict.md) — Reject mismatched sources consistently with LeTA.
 
 - [CPF 5 user guide](../xml/CPF5.md) — ITS and higher-order XML, examples and checking commands.

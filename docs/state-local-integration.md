@@ -11118,3 +11118,13 @@ checker/source identities, regression results, end-user documentation and
 archived evidence. Only handwritten transport and format integration changed;
 Isabelle-generated mathematical checking logic remains unchanged. LeTA remains
 deferred. This milestone is complete and work pauses here as requested.
+
+
+## 2026-12-04 stopped Prolog table bounds
+
+The [table-bounds report](prolog-stopped-table-guards.md) fixes 12 malformed-table
+crashes in Isabelle and regenerates the unified checker. All 350 focused checks,
+10,770 paired semantic checks and 156 CLI checks pass; all 204 Prolog certificates
+pass twice and 479 LP/cut certificates are preserved. The complete existing
+export entry points and static-template equation are retained. No public CLI
+or Ferrum guidance changes, generated-code patches or rejection fallback.

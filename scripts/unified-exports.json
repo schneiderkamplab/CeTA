@@ -200,7 +200,7 @@
       "Prolog_Rational_NO_Generated.hs": "393f1159501b7d26a5507be7751ec429055c31bb597e3a5f71c353ddc0a14c35",
       "Prolog_Recurrence_Generated.hs": "007c94c9a25d2f7bbef057b84d3badb6b5db23e4e8e596f73f0bcfd9571b8cf7",
       "Prolog_Stable_Guarded_Generated.hs": "f2592205cb196ab1b4b02b396d95cd33e8cae3b776e6a36c6a2e50b1eaeee6ad",
-      "Prolog_Stable_Mixed_Generated.hs": "0ba3da4b584a323da6f8835eabd89ac741bc782a6ae5fef2540f821ddbf01e25",
+      "Prolog_Stable_Mixed_Generated.hs": "84003053f71b67565f181063651d339c816ca1afc3fd152580e502866bc2593a",
       "Prolog_Static_Generated.hs": "c41520ac5d30c60b0aef9c4588ff2a5473015f911df96af90ab9f11fff452fbf",
       "Str_Literal.hs": "3b30aa1a184020ce9aca5b7aec7b96b29ef973ca2cbea56782fc799c9722fa1b",
       "Uint.hs": "48196f83892367e42db209a1050c496ef0eea2a4ec0534f18a32bc60b34fb618",
@@ -208,8 +208,8 @@
       "Uint64.hs": "05d36f18409fd57cafe923a940e8953c1eac44eedeb197faa099dafdfa66bf4a"
     },
     "origin": "/work/dfm/festschrift/CeTA-consolidated/target/certificate-performance-20261027/lp-final-export",
-    "archive": "tests/unified/exports/lp-checkpoint-triples-v2.tar.gz",
-    "archive_sha256": "547a3857a7df5d34eeaf8f64cba3cdd35c4d7765381f7a27ab2e0fbf15c88dbc",
+    "archive": "tests/unified/exports/lp-stopped-tables-20261203.tar.gz",
+    "archive_sha256": "afeee0c1fda33eee8b96f252eeca805a5721aad795b65df9e91f29c50d33a8d3",
     "optimization_theory": "thys/Certificate_Performance/Certificate_Performance.thy",
     "optimization_theory_sha256": "07408ab63fc1a420b8cc19d8e2d5f2adec3538b98524c2309822c2e4ac207115",
     "prolog_source_theory": "thys/Logic_Programming/LP_Prolog_Static_Code.thy",
@@ -18940,6 +18940,16 @@
         "check_lpc_return_module_triples_xml",
         "check_lpc_return_nested_triples_xml",
         "check_lpc_return_composed_triples_xml"
+      ]
+    },
+    "prolog_stopped_table_guard": {
+      "verification": "target/prolog-stopped-table-20261203/isabelle.log",
+      "export": "target/prolog-stopped-table-20261203/export",
+      "source_theory": "thys/Logic_Programming/LP_Prolog_Stopped_Guarded_Region.thy",
+      "source_sha256": "2ebf67ec84883f3d1022aef8bfefcf03d12a57798e0f883bb84d4f1ea5504b83",
+      "generated_sha256": "84003053f71b67565f181063651d339c816ca1afc3fd152580e502866bc2593a",
+      "changed_modules": [
+        "Prolog_Stable_Mixed_Generated.hs"
       ]
     }
   },

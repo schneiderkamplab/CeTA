@@ -9,7 +9,10 @@ definition lpp_stopped_check_region_contexts where
          states=lpcsc_states data; Fs=lppftr_free region; contexts=lppftr_contexts region;
          inp=lpc_triple_position_atom (lpcn_vars nd) (lpctr_input root) in
       map lpp_stopped_emit_action actions=lppftr_actions region \<and>
-      nds\<noteq>[] \<and> nds!0=nd \<and> states!0=lpc_triple_root_state root \<and>
+      nds\<noteq>[] \<and>
+      length states=length nds \<and> length Fs=length nds \<and>
+      length contexts=length nds \<and>
+      nds!0=nd \<and> states!0=lpc_triple_root_state root \<and>
       Fs!0=lpctr_free root \<and> contexts!0=incoming_context \<and> distinct (lpcn_vars nd) \<and>
       set (lp_atom_vars (lpctr_input root)) \<subseteq> set (lpcn_vars nd) \<and>
       length (lppftr_typings region)=length nds \<and>

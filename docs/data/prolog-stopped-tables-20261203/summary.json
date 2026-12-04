@@ -1,0 +1,21 @@
+{
+  "binary_sha256": "354650ae1f283c180481a64258885b0cb8d50e049f05b351b9de2e69ad4d0acf",
+  "focused_checks": 350,
+  "fixed_crash_checks": 24,
+  "crashes_fixed": 12,
+  "regression_checks": 28,
+  "prolog_certificates": 204,
+  "prolog_passes": 2,
+  "lp_preservation_certificates": 479,
+  "shared_cli_checks": 156,
+  "changed_generated_modules": [
+    "Prolog_Stable_Mixed_Generated.hs"
+  ],
+  "archive_sha256": "afeee0c1fda33eee8b96f252eeca805a5721aad795b65df9e91f29c50d33a8d3",
+  "source_sha256": "2ebf67ec84883f3d1022aef8bfefcf03d12a57798e0f883bb84d4f1ea5504b83",
+  "base_commit": "07a9eb102140a725b23713b2da9db9b754365f27",
+  "full_historical_cpf_replay": false,
+  "gate_passed": true,
+  "evidence_sha256": "b7db8df2e2f57866b4d7408573c65cb0075f2b684d7489d31aea12a11ee0bf9f",
+  "compression_threads": 16
+}

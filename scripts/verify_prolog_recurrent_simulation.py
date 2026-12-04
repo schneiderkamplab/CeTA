@@ -76,6 +76,8 @@ if args.export_directory:
         export_theory = root / 'thys/Logic_Programming/LP_Prolog_Stopped_Mixed_XML'
         export_constants = ['check_lpp_established_stable_mixed_xml',
                             'check_lpp_established_stopped_mixed_xml',
+                            'check_lpp_established_finite_local_mixed_xml',
+                            'check_lpp_established_finite_direct_xml',
                             'check_lpp_ground_integer_no_xml',
                             'check_lpp_machine_no_xml',
                             'check_lpp_call_trace_xml',
@@ -90,8 +92,13 @@ if args.export_directory:
         ((' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_Ground_Integer_NO_Code')) + ' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_Binary64_NO_Code')) +
           ' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_NO_Call_Trace_XML')) +
           ' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_List_Observation_Code')) +
-          ' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_Guarded_Domain_Graph_XML'))) if args.export_stopped_mixed else '') +
+          ' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_Guarded_Domain_Graph_XML')) +
+          ' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_Finite_Local_Mixed_XML')) +
+          ' ' + json.dumps(str(root/'thys/Logic_Programming/LP_Prolog_Finite_Direct_XML'))) if args.export_stopped_mixed else '') +
         '\nbegin\n' +
+        # Import merging can otherwise select the atom-only direct-program equation.
+        ('declare LP_Prolog_Finite_Local_Invariant.lpp_static_template_code[code]\n'
+         if args.export_stopped_mixed else '') +
         ('code_printing constant Array \\<rightharpoonup> (Haskell) \"Array.Array\"\n' +
          'code_printing type_constructor array \\<rightharpoonup> (Haskell) \"Array.Array/ _\"\n'
          if args.export_stopped_mixed else '') +
