@@ -1,8 +1,128 @@
 theory Prolog_Head_Match
   imports "Category_Prolog_Finite_Triple_Bridge.Prolog_Finite_Triple_Calls"
     "Category_Specifications.Prolog_Head_Match_Spec" "Category_Properties.LP_Rational_Unification"
-    "Category_Properties.LP_Rational_Factorization"
+    "Category_Properties.LP_Rational_Factorization" "Category_Properties.LP_Freshening_Properties"
 begin
+
+lemma prolog_failed_renamed_head:
+  assumes index: "c < length P" and head: "fst (P!c) = LAtom h us"
+    and valid: "prolog_match_domain A (LFun (LogicUser f) ts)"
+    and ranked: "logic_tree_arity_correct (logic_symbol_arity A) (logic_embed (SFun (LogicUser h) us))"
+    and apart: "logic_freshening r (ts @ concat (map logic_goal_terms gs))
+      (us @ concat (map logic_goal_terms (snd (P!c))))"
+    and fails: "\<nexists>u. logic_substitution_in (prolog_match_domain A) u \<and>
+      logic_atom_map (logic_subst u) (LAtom f ts) =
+      logic_atom_map (logic_subst u \<circ> logic_eval (LVar \<circ> r)) (LAtom h us)"
+  shows "prolog_failed_head A P (LogicClause (LogicAtom (LAtom f ts)#gs) c m#es) es"
+proof (rule prolog_failed_head.backtrack[OF index head _ _ ranked])
+  show "logic_tree_arity_correct (logic_symbol_arity A) (LFun (LogicUser f) ts)" using valid by simp
+  show "logic_rational (LFun (LogicUser f) ts)" using valid by simp
+  show "\<not> prolog_common_instance A (LFun (LogicUser f) ts) (logic_embed (SFun (LogicUser h) us))"
+  proof
+    assume "prolog_common_instance A (LFun (LogicUser f) ts) (logic_embed (SFun (LogicUser h) us))"
+    then obtain s v where ds: "logic_substitution_in (prolog_match_domain A) s"
+      and dv: "logic_substitution_in (prolog_match_domain A) v"
+      and eq: "logic_subst s (LFun (LogicUser f) ts) = logic_subst v (logic_embed (SFun (LogicUser h) us))"
+      unfolding prolog_common_instance_def logic_substitution_in_def by blast
+    have atoms: "logic_atom_map (logic_subst s) (LAtom f ts) = logic_atom_map (logic_eval v) (LAtom h us)"
+      using eq by (simp add: comp_def)
+    have fresh: "logic_freshening r (logic_arguments (LAtom f ts) @ concat (map logic_goal_terms gs))
+      (logic_arguments (LAtom h us) @ concat (map logic_goal_terms (snd (P!c))))" using apart by simp
+    from logic_fresh_unifier[OF fresh ds dv atoms] fails show False by blast
+  qed
+qed
+
+lemma prolog_pending_subst_agree:
+  assumes eq: "\<And>x. x\<in>set (concat (map logic_goal_terms gs)) \<Longrightarrow> logic_subst u x = logic_subst v x"
+    and mem: "t\<in>prolog_pending_terms gs"
+  shows "logic_subst u t = logic_subst v t"
+proof -
+  obtain g where g: "g\<in>set gs" "t\<in>set (prolog_match_terms prolog_call_tree id g)" using mem by auto
+  have same: "x\<in>set (logic_goal_terms g) \<Longrightarrow> logic_subst u x = logic_subst v x" for x
+    by (rule eq) (use g(1) in auto)
+  show ?thesis using g(2) same by (cases g) (auto intro!: map_cong)
+qed
+
+lemma prolog_body_subst_agree:
+  assumes eq: "\<And>x. x\<in>set (concat (map logic_goal_terms bs)) \<Longrightarrow> logic_eval u x = logic_eval v x"
+    and mem: "t\<in>prolog_body_terms bs"
+  shows "logic_subst u t = logic_subst v t"
+proof -
+  obtain g where g: "g\<in>set bs" "t\<in>set (prolog_match_terms prolog_head_tree logic_embed g)" using mem by auto
+  have same: "x\<in>set (logic_goal_terms g) \<Longrightarrow> logic_eval u x = logic_eval v x" for x
+    by (rule eq) (use g(1) in auto)
+  show ?thesis using g(2) same by (cases g) (auto simp: o_def intro!: map_cong)
+qed
+
+lemma prolog_scoped_match_of_renamed_mgu:
+  assumes apart: "logic_freshening r (logic_arguments a @ concat (map logic_goal_terms gs))
+      (logic_arguments h @ concat (map logic_goal_terms bs))"
+    and mgu: "logic_mgu D a (logic_atom_map (logic_eval (LVar \<circ> r)) h) s"
+  shows "prolog_scoped_match D (prolog_call_tree a) (prolog_head_tree h)
+    (prolog_pending_terms gs) (prolog_body_terms bs) s (s \<circ> r)"
+proof -
+  have ds: "logic_substitution_in D s" and eq: "logic_atom_map (logic_subst s) a = logic_atom_map (logic_eval (s \<circ> r)) h"
+    using mgu unfolding logic_mgu_def by (auto simp: logic_atom_map_comp logic_subst_composition o_def)
+  have tree: "logic_subst s (prolog_call_tree a) = logic_subst (s \<circ> r) (prolog_head_tree h)"
+    using eq by (cases a; cases h) (simp add: o_def)
+  show ?thesis unfolding prolog_scoped_match_def
+  proof (intro conjI allI impI)
+    show "logic_substitution_in D s" using ds .
+    show "logic_substitution_in D (s \<circ> r)" using ds by (simp add: logic_substitution_in_def)
+    show "logic_subst s (prolog_call_tree a) = logic_subst (s \<circ> r) (prolog_head_tree h)" using tree .
+    fix u v assume du: "logic_substitution_in D u" and dv: "logic_substitution_in D v"
+      and unified: "logic_subst u (prolog_call_tree a) = logic_subst v (prolog_head_tree h)"
+    obtain w where dw: "logic_substitution_in D w"
+      and caller: "\<And>x. x\<in>set (logic_arguments a @ concat (map logic_goal_terms gs)) \<Longrightarrow> logic_subst w x = logic_subst u x"
+      and clause: "\<And>x. x\<in>set (logic_arguments h @ concat (map logic_goal_terms bs)) \<Longrightarrow>
+        logic_subst w (logic_eval (LVar \<circ> r) x) = logic_eval v x"
+      by (rule logic_freshening_substitution[OF apart du dv]) blast
+    have rhs: "logic_eval (w \<circ> r) x = logic_eval v x" if "x\<in>set (logic_arguments h @ concat (map logic_goal_terms bs))" for x
+      using clause[OF that] by (simp add: logic_subst_composition o_def)
+    have left: "logic_atom_map (logic_subst w) a = logic_atom_map (logic_subst u) a"
+      by (rule logic_atom_map_equal_on) (simp add: caller)
+    have right: "logic_atom_map (logic_eval (w \<circ> r)) h = logic_atom_map (logic_eval v) h"
+      by (rule logic_atom_map_equal_on) (simp add: rhs)
+    have atoms: "logic_atom_map (logic_subst u) a = logic_atom_map (logic_eval v) h"
+      using unified by (cases a; cases h) (simp add: o_def)
+    have match: "logic_atom_map (logic_subst w) a = logic_atom_map (logic_subst w) (logic_atom_map (logic_eval (LVar \<circ> r)) h)"
+      using left right atoms by (simp add: logic_atom_map_comp logic_subst_composition o_def)
+    obtain k where fac: "\<And>x. w x = logic_subst k (s x)"
+      using mgu dw match unfolding logic_mgu_def by blast
+    have pending: "logic_subst w t = logic_subst u t" if "t\<in>insert (prolog_call_tree a) (prolog_pending_terms gs)" for t
+    proof (cases "t = prolog_call_tree a")
+      case True then show ?thesis using left by (cases a) simp
+    next
+      case False then have mem: "t\<in>prolog_pending_terms gs" using that by blast
+      show ?thesis by (rule prolog_pending_subst_agree[OF _ mem]) (simp add: caller)
+    qed
+    have body: "logic_subst (w \<circ> r) t = logic_subst v t" if "t\<in>insert (prolog_head_tree h) (prolog_body_terms bs)" for t
+    proof (cases "t = prolog_head_tree h")
+      case True then show ?thesis using right by (cases h) (simp add: o_def)
+    next
+      case False then have mem: "t\<in>prolog_body_terms bs" using that by blast
+      show ?thesis by (rule prolog_body_subst_agree[OF _ mem]) (simp add: rhs)
+    qed
+    show "\<exists>k. (\<forall>t\<in>insert (prolog_call_tree a) (prolog_pending_terms gs). logic_subst k (logic_subst s t) = logic_subst u t) \<and>
+       (\<forall>t\<in>insert (prolog_head_tree h) (prolog_body_terms bs). logic_subst k (logic_subst (s \<circ> r) t) = logic_subst v t)"
+      by (intro exI[of _ k]) (simp add: logic_subst_composition fac[symmetric] o_def pending body[unfolded o_def])
+  qed
+qed
+
+lemma prolog_successful_renamed_head:
+  assumes index: "c < length P" and head: "P!c = (h,bs)"
+    and apart: "logic_freshening r (logic_arguments a @ concat (map logic_goal_terms gs))
+      (logic_arguments h @ concat (map logic_goal_terms bs))"
+    and valid: "\<forall>t\<in>insert (prolog_call_tree a) (prolog_pending_terms gs) \<union>
+      insert (prolog_head_tree h) (prolog_body_terms bs). prolog_match_domain A t"
+    and mgu: "logic_mgu (prolog_match_domain A) a (logic_atom_map (logic_eval (LVar \<circ> r)) h) s"
+  shows "prolog_successful_head A P (LogicClause (LogicAtom a#gs) c m#es)
+      (LogicGoals (map (logic_bind_cut m (logic_subst s \<circ> logic_eval (LVar \<circ> r))) bs @ map (logic_goal_map (logic_subst s)) gs)#es)"
+proof -
+  have fn: "logic_subst s \<circ> logic_eval (LVar \<circ> r) = logic_eval (s \<circ> r)"
+    by (rule ext) (simp add: logic_subst_composition o_def)
+  show ?thesis unfolding fn by (rule prolog_successful_head.resolve[OF index head valid prolog_scoped_match_of_renamed_mgu[OF apart mgu]])
+qed
 
 lemma prolog_project_unifiers:
   assumes ar: "logic_tree_arity_correct (logic_symbol_arity A) a"
