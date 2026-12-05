@@ -33,6 +33,7 @@ session Category_Properties = Category_Specifications +
     LP_Cut_Examples
     LP_Cut_Execution_Properties
     LP_Domain_Properties
+    LP_Rational_Unification
     LP_Arity_Properties
     LP_Arity_Projection
     LP_Arity_MGU_Properties

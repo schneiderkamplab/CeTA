@@ -32,5 +32,5 @@ session Category_Prolog_Static_SEG_Bridge in Static_SEG = Category_LP_Cut_Triple
 
 session Category_Prolog_Disequality_Bridge in Disequality = Category_LP_Bridge +
   options [document = false, quick_and_dirty = false]
-  sessions Category_Specifications
+  sessions Category_Specifications Category_Properties
   theories Prolog_Ground_Disequality
