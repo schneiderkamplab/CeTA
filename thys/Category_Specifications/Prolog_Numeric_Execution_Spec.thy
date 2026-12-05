@@ -32,4 +32,9 @@ inductive prolog_numeric_step where
     prolog_numeric_step S (LogicGoals (LogicAtom (LAtom (prolog_assignment_symbol S)
       [LFun f args,logic_embed (prolog_expression_source S e)]) # gs) # es) es"
 
+inductive prolog_assignment_error where
+  evaluation: "prolog_evaluate e = None \<Longrightarrow> prolog_assignment_error S
+    (LogicGoals (LogicAtom (LAtom (prolog_assignment_symbol S)
+      [a,logic_embed (prolog_expression_source S e)]) # gs) # es) []"
+
 end
