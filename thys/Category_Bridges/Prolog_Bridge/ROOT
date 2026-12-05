@@ -11,4 +11,6 @@ session Category_Prolog_Call_Trace_Bridge in Call_Trace = Category_Prolog_Binary
   theories
     Prolog_Call_Trace_New_Marks
     Prolog_Call_Trace_Library_Rows
-    Prolog_Call_Trace_Return_Rows
+    Prolog_Call_Trace_Ordinary_Rows
+    Prolog_Call_Trace_Probe_Rows
+    Prolog_Call_Trace_Row_Shapes
