@@ -61,17 +61,20 @@ project path = do
                 raise ValueError("projected XML digest mismatch: " + path.name)
             (output / (path.name + ".xml")).write_bytes(projected)
     theory = ['theory Binary64_Archive_Replay',
-              '  imports "Category_Prolog_Binary64_Bridge.Prolog_Binary64_Public_Checker"', 'begin',
+              '  imports "Category_Prolog_Binary64_Bridge.Prolog_Binary64_Public_Checker"',
+              '    "Category_LP_Library.LP_Prolog_List_Observation_Code"', 'begin',
               'definition replay_query where',
               '  "replay_query xml q modes = (case prolog_public_claim (String.explode xml) of',
               '    None ⇒ False | Some (_,p,ms) ⇒ p = String.explode q ∧ ms = modes)"',
+              'code_reserved (SML) "before"',
               'code_reflect Binary64_Replay functions replay_query']
     theory.extend(f'external_file "{path.name}.xml"' for path in paths)
     theory.extend(['ML ‹', 'local',
                    '  fun check key predicate modes =',
                    '    let val xml = File.read (Path.append (Resources.master_directory @{theory}) (Path.basic (key ^ ".xml")))',
                    '    in if Binary64_Replay.replay_query xml predicate modes then',
-                   '      writeln ("Verified public Binary64 query " ^ key)',
+                   '      Export.export @{theory} (Path.binding0 (Path.make ["verified", key]))',
+                   '        [XML.Text (predicate ^ "\\n" ^ commas (map Bool.toString modes) ^ "\\n")]',
                    '    else error ("Rejected public Binary64 query " ^ key) end',
                    'in', *checks, 'end', '›', 'end'])
     replacements = {'⇒':r'\<Rightarrow>', '∧':r'\<and>', '‹':r'\<open>', '›':r'\<close>'}
