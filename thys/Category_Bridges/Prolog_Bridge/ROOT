@@ -59,3 +59,13 @@ session Category_Prolog_Finite_Numeric_Bridge in Finite_Numeric = Category_Prolo
   options [document = false, quick_and_dirty = false]
   sessions Category_Prolog_Binary64_Bridge Category_LP_Cut_NO_Bridge ITS_Ext
   theories Prolog_Finite_Numeric Prolog_Finite_Triple_Public_Checker
+
+session Category_Prolog_Finite_Static_Bridge in Finite_Static = Category_Prolog_Head_Match_Bridge +
+  options [document = false, quick_and_dirty = false]
+  sessions Category_Prolog_Static_Properties Category_Properties
+  theories Prolog_Finite_Static
+
+session Category_Prolog_Finite_Static_Document in Finite_Static_Document = Category_Prolog_Finite_Numeric_Bridge +
+  options [document = false, quick_and_dirty = false]
+  sessions Category_Prolog_Finite_Static_Bridge Category_Prolog_Static_Properties Category_Properties
+  theories Prolog_Finite_Static_Document
