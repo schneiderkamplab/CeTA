@@ -57,5 +57,5 @@ session Category_Prolog_Head_Match_Bridge in Head_Match = Category_Prolog_Finite
 
 session Category_Prolog_Finite_Numeric_Bridge in Finite_Numeric = Category_Prolog_Head_Match_Bridge +
   options [document = false, quick_and_dirty = false]
-  sessions Category_Prolog_Binary64_Bridge
-  theories Prolog_Finite_Numeric
+  sessions Category_Prolog_Binary64_Bridge Category_LP_Cut_NO_Bridge ITS_Ext
+  theories Prolog_Finite_Numeric Prolog_Finite_Triple_Public_Checker
