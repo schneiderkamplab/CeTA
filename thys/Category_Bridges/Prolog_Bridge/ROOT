@@ -19,7 +19,7 @@ session Category_Prolog_Call_Trace_Bridge in Call_Trace = Category_Prolog_Binary
 
 session Category_Prolog_Uniform_Bridge in Uniform = Category_Prolog_Binary64_Bridge +
   options [document = false, quick_and_dirty = false]
-  theories Prolog_Uniform_Eligibility
+  theories Prolog_Uniform_Public_Checker
 
 session Category_Prolog_Static_Properties in Static = Category_Properties +
   options [document = false, quick_and_dirty = false]
