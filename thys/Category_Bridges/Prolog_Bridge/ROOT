@@ -3,6 +3,7 @@ session Category_Prolog_Binary64_Bridge = Category_LP_Cut_NO_Bridge +
   sessions Category_Specifications Category_Properties
   theories
     Prolog_Binary64_Public_Checker
+    Prolog_Undefined
     Prolog_Archived_Queries
     Prolog_Archived_Backtracking
 
