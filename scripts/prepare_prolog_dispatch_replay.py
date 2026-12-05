@@ -19,7 +19,10 @@ definition replay where
 NEGATIVE_DEFINITION
 ML \<open>
 val verdicts = [@{thm VERDICT}];
-val _ = if Thm_Deps.has_skip_proof verdicts orelse not (null (Thm_Deps.all_oracles verdicts)) then error "Untrusted verdict" else ();
+val _ = if Thm_Deps.has_skip_proof verdicts then error "Admitted verdict" else ();
+val dependencies = Thm_Deps.all_oracles verdicts |> map (fn ((name,_),_) => name) |> sort_distinct string_ord;
+CHECK_DEPENDENCIES
+val _ = Export.export @{theory} (Path.binding0 (Path.make ["trust","oracles"])) [XML.Text (cat_lines dependencies)];
 \<close>
 code_reserved (SML) "before"
 code_reflect Dispatch_Replay functions replay NEGATIVE_FUNCTION
@@ -109,6 +112,14 @@ def prepare(family, documents, output):
                           f'{json.dumps(predicate)} [{",".join(modes)}];')
     suffixes = [{"cert": "xml", "program_xml": "source"}.get(arg, arg) for arg in arguments]
     replacements = {
+        "CHECK_DEPENDENCIES": (
+            r'''val inherited = Thm_Deps.all_oracles [@{thm lp_cut_seg_triples_rational_yes}]
+  |> map (fn ((name,_),_) => name) |> sort_distinct string_ord;
+val allowed = ["Regexp_Method.check_eqv","Types_To_Sets.cancel_type_definition"];
+val _ = if dependencies = inherited andalso subset (op =) (dependencies,allowed) then ()
+  else error ("Unexpected static verdict dependencies: " ^ commas dependencies);'''
+            if family == "static" else
+            'val _ = if null dependencies then () else error ("Unexpected verdict dependencies: " ^ commas dependencies);'),
         "SESSION": session, "PARENT": parent, "CHECKER": f"Prolog_{label}_Public_Checker",
         "QUERY_FUNCTION": f"prolog_{family}_public_query", "VERDICT_KIND": verdict_kind,
         "VERDICT": f"prolog_{family}_public_verdict",

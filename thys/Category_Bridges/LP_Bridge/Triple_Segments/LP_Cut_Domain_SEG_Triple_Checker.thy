@@ -50,7 +50,7 @@ Its acceptance is stronger than acceptance by the unchanged native checker.\<clo
 definition check_lpc_ranked_seg_triples_xml :: "string \<Rightarrow> bool" where
   "check_lpc_ranked_seg_triples_xml xml \<longleftrightarrow> check_lpc_seg_triples_xml xml \<and>
     (case parse_xml_string lpc_seg_triples_parser xml of
-      Left e \<Rightarrow> False |
+      Bottom \<Rightarrow> False | Left e \<Rightarrow> False |
       Right (P,q,modes,fuel,chain_pred,triples,Q,roots,blocks,enc_pred,enc_data,
       (triples',Q',outs,fallback,dnames,pnames,marks,filters,(q',n,positions),labs,proofs)) \<Rightarrow>
         cut_program_shape P \<and> cut_control_program (cut_program_back P))"
