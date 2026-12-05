@@ -36,24 +36,34 @@ next
       (auto simp: lpp_integer_value_def PrologBinary.hyps)
 qed
 
+lemma prolog_finite_runtime_is:
+  assumes ground: "lp_seg_ground expr"
+    and agree: "\<And>n. lpp_integer_evaluation expr n \<Longrightarrow> value = Some (PrologInteger n)"
+  shows
+  "lpp_finite_is_outcome a expr
+    (case value of None \<Rightarrow> LPPBuiltinError
+     | Some v \<Rightarrow> (case lpp_scalar_unifier a (prolog_literal_name v) of
+          None \<Rightarrow> LPPBuiltinFailure | Some mu \<Rightarrow> LPPBuiltinSuccess mu))"
+proof (cases "\<exists>n. lpp_integer_evaluation expr n")
+  case True
+  then obtain n where ev: "lpp_integer_evaluation expr n" by blast
+  have "lpp_scalar_unifier a (lpp_integer_name n) = lpp_integer_unifier a n"
+    by (cases a) (simp_all add: lpp_integer_value_def)
+  then show ?thesis using agree[OF ev]
+    by (simp add: lpp_finite_is_integer[OF ev] lpp_integer_is_outcome_exact[OF ev])
+next
+  case False
+  with ground show ?thesis
+    by (cases "value")
+      (auto simp: lpp_finite_is_outcome_def lpp_finite_instantiation_error_def)
+qed
+
 theorem prolog_finite_numeric_is:
   "lpp_finite_is_outcome a (prolog_expression_value e)
     (case prolog_evaluate e of None \<Rightarrow> LPPBuiltinError
      | Some v \<Rightarrow> (case lpp_scalar_unifier a (prolog_literal_name v) of
           None \<Rightarrow> LPPBuiltinFailure | Some mu \<Rightarrow> LPPBuiltinSuccess mu))"
-proof (cases "\<exists>n. lpp_integer_evaluation (prolog_expression_value e) n")
-  case True
-  then obtain n where ev: "lpp_integer_evaluation (prolog_expression_value e) n" by blast
-  have "lpp_scalar_unifier a (lpp_integer_name n) = lpp_integer_unifier a n"
-    by (cases a) (simp_all add: lpp_integer_value_def)
-  then show ?thesis using prolog_expression_integer_agreement[OF ev]
-    by (simp add: lpp_finite_is_integer[OF ev] lpp_integer_is_outcome_exact[OF ev])
-next
-  case False
-  with prolog_expression_ground[of e] show ?thesis
-    by (cases "prolog_evaluate e")
-      (auto simp: lpp_finite_is_outcome_def lpp_finite_instantiation_error_def)
-qed
+  by (rule prolog_finite_runtime_is[OF prolog_expression_ground]) (erule prolog_expression_integer_agreement)
 
 lemma prolog_finite_assignment_error_step:
   assumes "prolog_assignment_error prolog_source_numeric_signature s t"
