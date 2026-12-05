@@ -14,6 +14,20 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def build_projector(ceta, tmp):
+    helper = tmp / "Project.hs"
+    helper.write_text("""import Ceta.Input.Cpf6 (prologCertificate)
+import System.Environment (getArgs)
+main = getArgs >>= mapM_ project
+project path = do
+  cpf <- readFile path
+  either (fail . show) (writeFile (path ++ ".native")) (prologCertificate cpf)
+""")
+    subprocess.run(["ghc", "-v0", "-i" + str(ceta / "src/Haskell"),
+                    "-outputdir", str(tmp), "-o", str(tmp / "project"), str(helper)], check=True)
+    return tmp / "project"
+
+
 def project_documents(evidence, output, receipt, count, projection_hash):
     archive = evidence / "evidence.zip"
     if digest(archive.read_bytes()) != receipt["archive_sha256"]:
@@ -25,16 +39,7 @@ def project_documents(evidence, output, receipt, count, projection_hash):
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work, zipfile.ZipFile(archive) as source:
         tmp = Path(work)
-        helper = tmp / "Project.hs"
-        helper.write_text("""import Ceta.Input.Cpf6 (prologCertificate)
-import System.Environment (getArgs)
-main = getArgs >>= mapM_ project
-project path = do
-  cpf <- readFile path
-  either (fail . show) (writeFile (path ++ ".native")) (prologCertificate cpf)
-""")
-        subprocess.run(["ghc", "-v0", "-i" + str(ceta / "src/Haskell"),
-                        "-outputdir", str(tmp), "-o", str(tmp / "project"), str(helper)], check=True)
+        projector = build_projector(ceta, tmp)
         checks = []
         paths = []
         for doc in documents:
@@ -53,7 +58,7 @@ project path = do
                 raise ValueError("unexpected predicate encoding: " + key)
             modes = [{"true": "true", "false": "false"}[m.text] for m in query.findall("modes/mode")]
             checks.append(f'  val _ = check "{key}" "{predicate}" [{", ".join(modes)}];')
-        subprocess.run([str(tmp / "project"), *paths], check=True)
+        subprocess.run([str(projector), *paths], check=True)
         for doc, path in zip(documents, paths, strict=True):
             projected = path.with_suffix(".native").read_bytes()
             if digest(projected) != doc[projection_hash]:
