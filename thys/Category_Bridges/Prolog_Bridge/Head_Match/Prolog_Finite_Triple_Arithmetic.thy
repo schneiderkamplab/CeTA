@@ -165,6 +165,41 @@ next
       simp: same)
 qed
 
+lemma prolog_ordered_integer_comparison:
+  assumes left: "prolog_integer_evaluates prolog_source_integer_signature a n"
+    and right: "prolog_integer_evaluates prolog_source_integer_signature b m"
+  shows "lpp_finite_compare_outcome c (cut_tree a) (cut_tree b)
+    (if lpp_integer_compare c n m then LPPBuiltinSuccess LPIVar else LPPBuiltinFailure)"
+proof (cases "(\<exists>i. lpp_integer_evaluation (cut_tree a) i) \<and> (\<exists>j. lpp_integer_evaluation (cut_tree b) j)")
+  case True
+  then obtain i j where a: "lpp_integer_evaluation (cut_tree a) i"
+    and b: "lpp_integer_evaluation (cut_tree b) j" by blast
+  have "n=i" by (rule prolog_source_integer_unique[OF left]) (use prolog_native_source_integer[OF a] in simp)
+  moreover have "m=j" by (rule prolog_source_integer_unique[OF right]) (use prolog_native_source_integer[OF b] in simp)
+  ultimately show ?thesis by (simp add: lpp_finite_comparison_integer[OF a b] lpp_integer_compare_outcome_exact[OF a b])
+next
+  case False
+  with prolog_source_integer_ground[OF left] prolog_source_integer_ground[OF right]
+  show ?thesis by (auto simp: lpp_finite_compare_outcome_def)
+qed
+
+lemma prolog_public_comparison_error:
+  assumes "logic_finite a" "logic_finite b" "\<exists>x. logic_subtree (LVar x) a \<or> logic_subtree (LVar x) b"
+  shows "lpp_finite_compare_outcome c (cut_tree a) (cut_tree b) LPPBuiltinError"
+proof -
+  have finite: "logic_finite t \<Longrightarrow> lpp_finite_term (cut_tree t)" for t
+    proof -
+    assume "logic_finite t"
+    then obtain u where tree: "t = logic_embed u" unfolding logic_finite_def by blast
+    show ?thesis unfolding tree by (simp only: cut_tree_embed; rule lpp_finite_term_eval; rule lpp_finite_term.variable)
+  qed
+  have "prolog_finite_operand_error a \<or> prolog_finite_operand_error b"
+    using assms by (auto simp: prolog_finite_operand_error_def)
+  with finite[OF assms(1)] finite[OF assms(2)] show ?thesis
+    by (auto dest: prolog_public_finite_operand_error simp: lpp_finite_compare_outcome_def
+      lpp_finite_compare_error_def lpp_finite_instantiation_error_def)
+qed
+
 lemma prolog_encoded_integer_assignment:
   assumes "prolog_integer_assignment prolog_source_integer_signature n a result"
   shows "lpp_integer_unifier (cut_tree a) n = map_option (\<lambda>mu. cut_tree \<circ> mu) result"

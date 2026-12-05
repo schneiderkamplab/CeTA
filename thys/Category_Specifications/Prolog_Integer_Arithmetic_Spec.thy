@@ -62,4 +62,12 @@ inductive prolog_integer_is_step where
     prolog_integer_is_step S is_name A (LogicGoals (LogicAtom (LAtom is_name [a,e])#gs)#es) es"
 | error: "prolog_is_instantiation_step is_name s t \<Longrightarrow> prolog_integer_is_step S is_name A s t"
 
+inductive prolog_integer_comparison_step where
+  test: "prolog_integer_test S cmp a b held \<Longrightarrow>
+    prolog_integer_comparison_step S name (LogicGoals (LogicAtom (LAtom (name cmp) [a,b])#gs)#es)
+      (if held then LogicGoals gs#es else es)"
+| instantiation_error: "logic_finite a \<Longrightarrow> logic_finite b \<Longrightarrow>
+    (\<exists>x. logic_subtree (LVar x) a \<or> logic_subtree (LVar x) b) \<Longrightarrow>
+    prolog_integer_comparison_step S name (LogicGoals (LogicAtom (LAtom (name cmp) [a,b])#gs)#es) []"
+
 end
