@@ -24,3 +24,8 @@ session Category_Prolog_Uniform_Bridge in Uniform = Category_Prolog_Binary64_Bri
 session Category_Prolog_Static_Properties in Static = Category_Properties +
   options [document = false, quick_and_dirty = false]
   theories Prolog_Static_Dispatch
+
+session Category_Prolog_Static_SEG_Bridge in Static_SEG = Category_LP_Cut_Triple_Segment_Bridge +
+  options [document = false, quick_and_dirty = false]
+  sessions Category_Prolog_Static_Properties
+  theories Prolog_Static_SEG_Public_Checker
