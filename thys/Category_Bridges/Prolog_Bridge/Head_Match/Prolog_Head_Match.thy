@@ -1,7 +1,7 @@
 theory Prolog_Head_Match
   imports "Category_Prolog_Finite_Triple_Bridge.Prolog_Finite_Triple_Calls"
     "Category_Specifications.Prolog_Head_Match_Spec" "Category_Properties.LP_Rational_Unification"
-    "Category_Properties.LP_Arity_Projection"
+    "Category_Properties.LP_Rational_Factorization"
 begin
 
 lemma prolog_rational_common_instance:
@@ -81,5 +81,62 @@ theorem prolog_finite_triple_checked_query_with_head_failure:
     ({(s,t). prolog_defined_call lpp_builtin_signature P s t} \<union> ({(s,t). prolog_failed_head A P s t} \<union> other)))
     {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
   by (rule prolog_finite_triple_checked_query_with_calls[OF assms(1-5)]) (auto intro: prolog_failed_head_step simulate)
+
+theorem prolog_scoped_mgu_resolve:
+  fixes a :: "('f lp_cut_symbol,string) lp_iterm" and A :: "'f logic_symbol arity"
+    and gs :: "('f lp_cut_symbol,string) lp_iterm lp_cut_goal list"
+    and bs :: "('f lp_cut_symbol,string) term lp_cut_goal list"
+    and E :: "('f lp_cut_symbol,string) term \<Rightarrow> ('f logic_symbol,string) logic_tree"
+  defines "D \<equiv> \<lambda>t. logic_rational t \<and> logic_tree_arity_correct A t"
+    and "C \<equiv> cut_tree_back ` set (concat (map lp_cut_terms gs))"
+    and "E \<equiv> \<lambda>t. cut_tree_back (lp_ieval t LPIVar)"
+    and "H \<equiv> E ` set (concat (map lp_cut_terms bs))"
+  assumes left: "\<And>t. t \<in> insert (cut_tree_back a) C \<Longrightarrow> D t"
+    and right: "\<And>t. t \<in> insert (E h) H \<Longrightarrow> D t"
+    and match: "logic_subst s (cut_tree_back a) = logic_subst r (E h)"
+    and general: "\<And>u v. logic_substitution_in D u \<Longrightarrow> logic_substitution_in D v \<Longrightarrow>
+      logic_subst u (cut_tree_back a) = logic_subst v (E h) \<Longrightarrow> \<exists>k.
+      (\<forall>t\<in>insert (cut_tree_back a) C. logic_subst k (logic_subst s t) = logic_subst u t) \<and>
+      (\<forall>t\<in>insert (E h) H. logic_subst k (logic_subst r t) = logic_subst v t)"
+  shows "lpc_mgu_resolve a gs h bs (cut_tree \<circ> s) (cut_tree \<circ> r)"
+proof -
+  have eval: "lp_isubst (cut_tree (E t)) z = lp_ieval t z" for t z
+    by (simp add: E_def lp_ieval_subst)
+  have matched: "lp_isubst a (cut_tree \<circ> s) = lp_ieval h (cut_tree \<circ> r)"
+    using arg_cong[OF match, of cut_tree] by (simp only: cut_tree_subst eval cut_tree_native_roundtrip)
+  show ?thesis unfolding lpc_mgu_resolve_def
+  proof (intro conjI matched allI impI)
+    fix u v :: "string \<Rightarrow> ('f lp_cut_symbol,string) lp_iterm"
+    assume eq: "lp_isubst a u = lp_ieval h v"
+    let ?u = "cut_tree_back \<circ> u" and ?v = "cut_tree_back \<circ> v"
+    have round: "cut_tree \<circ> (cut_tree_back \<circ> z) = z" for z by (rule ext) simp
+    have same: "logic_subst ?u (cut_tree_back a) = logic_subst ?v (E h)"
+      by (subst cut_tree_injective[symmetric]) (simp only: cut_tree_subst eval cut_tree_native_roundtrip round eq)
+    obtain k where caller: "\<forall>t\<in>insert (cut_tree_back a) C. logic_subst k (logic_subst s t) = logic_subst ?u t"
+      and clause: "\<forall>t\<in>insert (E h) H. logic_subst k (logic_subst r t) = logic_subst ?v t"
+    proof -
+      have ex: "\<exists>k. (\<forall>t\<in>insert (cut_tree_back a) C. logic_subst k (logic_subst s t) = logic_subst ?u t) \<and>
+        (\<forall>t\<in>insert (E h) H. logic_subst k (logic_subst r t) = logic_subst ?v t)"
+        by (rule logic_rational_scoped_mgu_unrestricted[where A=A])
+          (use left right general same in \<open>auto simp only: D_def C_def H_def finite_imageI finite_set\<close>)
+      then show thesis using that by blast
+    qed
+    have l: "lp_isubst (lp_isubst t (cut_tree \<circ> s)) (cut_tree \<circ> k) = lp_isubst t u"
+      if "cut_tree_back t \<in> insert (cut_tree_back a) C" for t
+      using arg_cong[OF bspec[OF caller that], of cut_tree]
+      by (simp only: cut_tree_subst cut_tree_native_roundtrip round)
+    have rr: "lp_isubst (lp_ieval t (cut_tree \<circ> r)) (cut_tree \<circ> k) = lp_ieval t v"
+      if "E t \<in> insert (E h) H" for t
+      using arg_cong[OF bspec[OF clause that], of cut_tree]
+      by (simp only: cut_tree_subst eval round)
+    show "\<exists>k. lp_isubst (lp_isubst a (cut_tree \<circ> s)) k = lp_isubst a u \<and>
+      map (lp_cut_map (\<lambda>t. lp_isubst (lp_isubst t (cut_tree \<circ> s)) k)) gs = map (lp_cut_map (\<lambda>t. lp_isubst t u)) gs \<and>
+      map (lp_cut_map (\<lambda>t. lp_isubst (lp_ieval t (cut_tree \<circ> r)) k)) bs = map (lp_cut_map (\<lambda>t. lp_ieval t v)) bs"
+      by (intro exI[of _ "cut_tree \<circ> k"] conjI; (rule l | intro map_cong refl lp_cut_goal_map_cong);
+          (rule l | rule rr | simp); auto simp: C_def H_def)
+  qed
+qed
+
+lemmas prolog_scoped_clause_transition = lp_cut_mgu_source.resolve[OF _ prolog_scoped_mgu_resolve]
 
 end
