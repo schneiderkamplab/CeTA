@@ -39,5 +39,6 @@ session Category_Properties = Category_Specifications +
     LP_Rational_Factorization
     LP_Arity_MGU_Properties
     LP_Cut_Arity_Properties
+    LP_Cut_Rational_Properties
     LP_Freshening_Properties
     LP_Ranked_MGU_Properties
