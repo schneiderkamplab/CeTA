@@ -139,4 +139,67 @@ qed
 
 lemmas prolog_scoped_clause_transition = lp_cut_mgu_source.resolve[OF _ prolog_scoped_mgu_resolve]
 
+lemma prolog_decode_call: "cut_tree_back (cut_atom a) = prolog_call_tree a"
+  by (cases a) (simp add: cut_tree_back_simps map_map o_def)
+lemma prolog_decode_embed: "cut_tree_back (lp_ieval (cut_term t) LPIVar) = logic_embed t"
+  by (simp only: cut_tree_embed[symmetric] cut_tree_roundtrip)
+lemma prolog_decode_head: "cut_tree_back (lp_ieval (cut_head h) LPIVar) = prolog_head_tree h"
+  by (cases h) (simp add: cut_tree_back_simps map_map o_def prolog_decode_embed)
+
+lemma prolog_pending_decode:
+  "cut_tree_back ` set (concat (map lp_cut_terms (map cut_igoal gs))) = prolog_pending_terms gs"
+proof -
+  have one: "map cut_tree_back (lp_cut_terms (cut_igoal g)) = prolog_match_terms prolog_call_tree id g" for g
+    by (cases g) (simp_all add: cut_tree_back_simps map_map o_def)
+  note terms = arg_cong[OF one, where f=set, unfolded set_map]
+  show ?thesis by (induct gs) (simp_all only: list.map concat.simps set_append list.set image_Un image_empty terms Un_empty_left)
+qed
+
+lemma prolog_body_decode:
+  "(\<lambda>t. cut_tree_back (lp_ieval t LPIVar)) ` set (concat (map lp_cut_terms (map cut_fgoal bs))) = prolog_body_terms bs"
+proof -
+  have one: "map (\<lambda>t. cut_tree_back (lp_ieval t LPIVar)) (lp_cut_terms (cut_fgoal g)) =
+    prolog_match_terms prolog_head_tree logic_embed g" for g
+    by (cases g) (simp_all add: cut_tree_back_simps map_map o_def prolog_decode_embed)
+  note terms = arg_cong[OF one, where f=set, unfolded set_map]
+  show ?thesis by (induct bs) (simp_all only: list.map concat.simps set_append list.set image_Un image_empty terms Un_empty_left)
+qed
+
+theorem prolog_successful_head_step:
+  fixes P :: "('f,string) logic_cut_program"
+  assumes "prolog_successful_head A P x y"
+  shows "(cut_state x,cut_state y) \<in> lpp_atomic_source (cut_program P) B U"
+  using assms
+proof (cases rule: prolog_successful_head.cases)
+  case (resolve c h bs a gs s r m es)
+  have idx: "c < length (cut_program P)" using resolve by simp
+  have nth: "cut_program P!c = (cut_head h,map cut_fgoal bs)" using resolve by (simp add: cut_program_nth)
+  have mgu: "lpc_mgu_resolve (cut_atom a) (map cut_igoal gs) (cut_head h) (map cut_fgoal bs)
+    (cut_tree \<circ> s) (cut_tree \<circ> r)"
+    apply (rule prolog_scoped_mgu_resolve[where A="logic_symbol_arity A"])
+    unfolding prolog_decode_call prolog_decode_head prolog_pending_decode prolog_body_decode
+    using resolve(5,6) unfolding prolog_scoped_match_def by blast+
+  note native = lp_cut_mgu_source.resolve[OF idx, where a="cut_atom a" and gs="map cut_igoal gs"
+    and m=m and es="cut_state es" and \<sigma>="cut_tree \<circ> s" and \<rho>="cut_tree \<circ> r"]
+  have edge: "(cut_state x,cut_state y) \<in> lp_cut_mgu_source (cut_program P)"
+    using native mgu resolve by (cases a) (simp add: nth cut_goal_eval_bind cut_goal_subst map_map o_def)
+  with resolve show ?thesis by (auto simp: lpp_builtin_active_def intro: lpp_atomic_source.base)
+qed
+
+theorem prolog_finite_triple_checked_query_with_head_matching:
+  fixes args :: "(string logic_symbol,string) fo_term list" and SP :: "string lpp_success_clause list"
+    and fallback :: "(string,nat list) lab"
+  assumes "tp_spec I" "dpp_spec J"
+    "check_lpp_established_finite_triples I J fuel (cut_program P) D Q T roots contexts blocks q modes chain_pred predicates constructors
+      D' Q' outs fallback dnames pnames marks filters q' n positions labs proofs"
+    "lpp_check_transfer_program T SP receipts"
+    "logic_query (logic_symbol_arity A) (LogicUser q) modes (LAtom (LogicUser q) args)"
+    and simulate: "\<And>s t. (s,t) \<in> other \<Longrightarrow>
+      \<not> lpp_builtin_domain_bad lpp_builtin_signature lpp_finite_source_domain (cut_state s) \<Longrightarrow>
+      (cut_state s,cut_state t) \<in> lpp_atomic_source (cut_program P) lpp_builtin_signature lpp_finite_source_builtin"
+  shows "SN_on ({(s,t). prolog_branch_step ''2:;'' ''2:->'' s t \<or> logic_admin s = Some t} \<union>
+    ({(s,t). prolog_defined_call lpp_builtin_signature P s t} \<union> ({(s,t). prolog_failed_head A P s t} \<union> ({(s,t). prolog_successful_head A P s t} \<union> other))))
+    {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
+  by (rule prolog_finite_triple_checked_query_with_head_failure[OF assms(1-5)]) (auto intro: prolog_successful_head_step simulate)
+
 end
