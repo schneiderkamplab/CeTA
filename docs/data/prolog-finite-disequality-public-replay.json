@@ -1,0 +1,27 @@
+{
+  "family": "prologEstablishedFiniteSEGDependencyTriplesProof",
+  "isabelle_revision": "2721a304e7d2a0d6861fad75ee43caf2d8de32bb",
+  "lean_revision": "379e1af9ac242a461e6399ffff1bb3730c53c84a",
+  "isabelle_theorem": "prolog_finite_disequality_document_termination",
+  "lean_theorem": "CetaLean.CategoryBridges.PrologFiniteTripleExecution.document_disequality_termination",
+  "documents": [
+    {
+      "certificate": "1983466a5dfa86bc6bc5f63786419594d16bb7763cb25ca9137c61ce311c0a4b",
+      "predicate": "2:prolog_data_71",
+      "modes": [
+        false,
+        false
+      ],
+      "clauses": 67,
+      "closed_predicates": [
+        "2:prolog_data_70",
+        "2:\\=",
+        "2:prolog_data_71"
+      ],
+      "projected_xml_sha256": "4c37920245278787b3739bf18741b5e5cd2f018f20fd70c0778e0cab6076fc57",
+      "lean_public_termination": true,
+      "isabelle_public_termination": true,
+      "all_single_predicate_omissions_rejected": true
+    }
+  ]
+}
