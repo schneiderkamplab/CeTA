@@ -53,6 +53,12 @@ abbreviation prolog_body_terms where
 abbreviation prolog_match_domain where
   "prolog_match_domain A t \<equiv> logic_rational t \<and> logic_tree_arity_correct (logic_symbol_arity A) t"
 
+inductive prolog_unification_success where
+  unify: "(\<forall>t\<in>insert a (insert b (prolog_pending_terms gs)). prolog_match_domain A t) \<Longrightarrow>
+    logic_mgu (prolog_match_domain A) (LAtom () [a]) (LAtom () [b]) s \<Longrightarrow>
+    prolog_unification_success A (LogicGoals (LogicUnify a b#gs)#es)
+      (LogicGoals (map (logic_goal_map (logic_subst s)) gs)#es)"
+
 inductive prolog_successful_head where
   resolve: "c < length P \<Longrightarrow> P!c = (h,bs) \<Longrightarrow>
     (\<forall>t\<in>insert (prolog_call_tree a) (prolog_pending_terms gs) \<union>

@@ -207,6 +207,90 @@ proof -
   show ?thesis by (induct bs) (simp_all only: list.map concat.simps set_append list.set image_Un image_empty terms Un_empty_left)
 qed
 
+lemma prolog_unification_factor:
+  fixes a :: "('f logic_symbol,string) logic_tree"
+  assumes valid: "\<forall>t\<in>insert a (insert b C). prolog_match_domain A t" and fin: "finite C"
+    and mgu: "logic_mgu (prolog_match_domain A) (LAtom () [a]) (LAtom () [b]) s"
+    and eq: "logic_subst u a = logic_subst u b"
+  shows "\<exists>k. \<forall>t\<in>insert a (insert b C). logic_subst k (logic_subst s t) = logic_subst u t"
+proof -
+  let ?T = "insert a (insert b C)"
+  let ?O = "image (Pair u) ?T"
+  have wf: "prolog_match_domain A t" if "(w,t) \<in> ?O" for w t using that valid by auto
+  have finite: "finite ?O" using fin by simp
+  obtain p restore where dom: "\<forall>x. prolog_match_domain A (p x)"
+    and factor: "\<forall>(w,t)\<in>?O. p (logic_subst w t) = logic_subst (p \<circ> w) t \<and>
+      logic_subst restore (p (logic_subst w t)) = logic_subst w t"
+  proof -
+    have "\<exists>p restore. (\<forall>x. prolog_match_domain A (p x)) \<and>
+      (\<forall>(w,t)\<in>?O. p (logic_subst w t) = logic_subst (p \<circ> w) t \<and>
+        logic_subst restore (p (logic_subst w t)) = logic_subst w t)"
+      by (rule logic_rational_instance_factorization[OF finite]) (erule wf)
+    then show thesis using that by blast
+  qed
+  have pair: "p (logic_subst u t) = logic_subst (p \<circ> u) t \<and>
+    logic_subst restore (p (logic_subst u t)) = logic_subst u t" if "t \<in> ?T" for t
+    using bspec[OF factor, of "(u,t)"] that by auto
+  have da: "logic_substitution_in (prolog_match_domain A) (p \<circ> u)"
+    using dom by (simp add: logic_substitution_in_def)
+  have same: "logic_subst (p \<circ> u) a = logic_subst (p \<circ> u) b"
+    using pair[OF insertI1] pair[OF insertI2[OF insertI1]] eq by metis
+  obtain v where vars: "\<forall>x. (p \<circ> u) x = logic_subst v (s x)"
+    using mgu da same unfolding logic_mgu_def by fastforce
+  have v: "(\<lambda>x. logic_subst v (s x)) = p \<circ> u" by (rule ext) (metis vars)
+  show ?thesis
+  proof (intro exI[of _ "\<lambda>x. logic_subst restore (v x)"] ballI)
+    fix t assume mem: "t \<in> ?T"
+    show "logic_subst (\<lambda>x. logic_subst restore (v x)) (logic_subst s t) = logic_subst u t"
+      by (simp only: logic_subst_composition[symmetric, of restore v]
+        logic_subst_composition[of v s] v pair[OF mem, THEN conjunct1, symmetric] pair[OF mem, THEN conjunct2])
+  qed
+qed
+
+lemma prolog_standalone_unification_success:
+  fixes A :: "'f arity" and P :: "('f,string) lp_cut_program"
+  assumes "prolog_unification_success A x y"
+  shows "(cut_state x,cut_state y) \<in> lpp_atomic_source P B U"
+  using assms
+proof (cases rule: prolog_unification_success.cases)
+  case (unify a b gs s es)
+  let ?C = "prolog_pending_terms gs"
+  let ?gs = "map cut_igoal gs"
+  have eq: "logic_subst s a = logic_subst s b" using unify unfolding logic_mgu_def by simp
+  have matched: "lp_isubst (cut_tree a) (cut_tree \<circ> s) = lp_isubst (cut_tree b) (cut_tree \<circ> s)"
+    using arg_cong[OF eq, of cut_tree] by (simp only: cut_tree_subst)
+  have native: "lpc_mgu_unify (cut_tree a) (cut_tree b) ?gs (cut_tree \<circ> s)"
+    unfolding lpc_mgu_unify_def
+  proof (intro conjI matched allI impI)
+    fix u :: "string \<Rightarrow> ('f lp_cut_symbol,string) lp_iterm"
+    assume same: "lp_isubst (cut_tree a) u = lp_isubst (cut_tree b) u"
+    let ?u = "cut_tree_back \<circ> u"
+    have round: "cut_tree \<circ> ?u = u" by (rule ext) simp
+    have public: "logic_subst ?u a = logic_subst ?u b"
+      by (subst cut_tree_injective[symmetric]) (simp only: cut_tree_subst round same)
+    obtain k where factor: "\<forall>t\<in>insert a (insert b ?C). logic_subst k (logic_subst s t) = logic_subst ?u t"
+      using prolog_unification_factor[OF unify(3) finite_set unify(4) public] by blast
+    have selected: "lp_isubst (lp_isubst (cut_tree a) (cut_tree \<circ> s)) (cut_tree \<circ> k) = lp_isubst (cut_tree a) u"
+      using arg_cong[OF bspec[OF factor insertI1], of cut_tree] by (simp only: cut_tree_subst round)
+    have pending: "lp_isubst (lp_isubst t (cut_tree \<circ> s)) (cut_tree \<circ> k) = lp_isubst t u"
+      if "t \<in> set (concat (map lp_cut_terms ?gs))" for t
+    proof -
+      have "cut_tree_back t \<in> ?C" using that prolog_pending_decode[of gs] by blast
+      then have mem: "cut_tree_back t \<in> insert a (insert b ?C)" by simp
+      from arg_cong[OF bspec[OF factor mem], of cut_tree] show ?thesis
+        by (simp only: cut_tree_subst round cut_tree_native_roundtrip)
+    qed
+    show "\<exists>d. lp_isubst (lp_isubst (cut_tree a) (cut_tree \<circ> s)) d = lp_isubst (cut_tree a) u \<and>
+      map (lp_cut_map (\<lambda>t. lp_isubst (lp_isubst t (cut_tree \<circ> s)) d)) ?gs = map (lp_cut_map (\<lambda>t. lp_isubst t u)) ?gs"
+      by (intro exI[of _ "cut_tree \<circ> k"] conjI selected map_cong refl lp_cut_goal_map_cong)
+        (rule pending; force)
+  qed
+  have edge: "(cut_state x,cut_state y) \<in> lp_cut_mgu_source P"
+    using unify lp_cut_mgu_source.unify[OF native, where es="cut_state es" and P=P]
+    by (simp add: cut_goal_subst map_map o_def)
+  with unify show ?thesis by (auto simp: lpp_builtin_active_def intro: lpp_atomic_source.base)
+qed
+
 theorem prolog_successful_head_step:
   fixes P :: "('f,string) logic_cut_program"
   assumes "prolog_successful_head A P x y"
