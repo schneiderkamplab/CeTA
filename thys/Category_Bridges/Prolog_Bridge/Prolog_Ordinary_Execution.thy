@@ -17,9 +17,9 @@ proof -
   show ?thesis by (simp add: lp_cut_state_map_def list_all_iff entry)
 qed
 
-lemma prolog_checked_ordinary:
+lemma prolog_ordinary_mgu_step:
   fixes P :: "(string,string) lp_cut_program"
-  assumes checked: "lpc_no_step fuel P s action t"
+  assumes checked: "(lp_cut_state_eval s LPIVar, lp_cut_state_eval t LPIVar) \<in> rational_cut.mgu_source P"
     and shape: "cut_program_shape P"
     and program: "logic_cut_problem snd (cut_rank_program (cut_program_back P)) q modes"
     and state: "list_all (cut_choice_shape cut_iatom_shape) (lp_cut_state_eval s LPIVar)"
@@ -37,9 +37,21 @@ proof -
       logic_tree_arity_correct (logic_symbol_arity snd) u) =
     (\<lambda>u. logic_rational u \<and> logic_tree_arity_correct (logic_symbol_arity snd) u)"
     by (rule ext) (auto simp: cut_rational_runtime_def cut_typed_unrank_rational)
-  note edge = rational_cut.ranked_no_step[OF rational_cut.no_step_sound[OF checked] shape program state prolog_symbolic_stack_finite correct projection]
+  note edge = rational_cut.ranked_no_step[OF checked shape program state prolog_symbolic_stack_finite correct projection]
   show ?thesis by (rule prolog_execution_step.ordinary[OF ordinary])
     (use edge in \<open>simp only: logic_cut_step_domain_cong[OF domains]\<close>)
 qed
+
+lemma prolog_checked_ordinary:
+  fixes P :: "(string,string) lp_cut_program"
+  assumes checked: "lpc_no_step fuel P s action t"
+    and shape: "cut_program_shape P"
+    and program: "logic_cut_problem snd (cut_rank_program (cut_program_back P)) q modes"
+    and state: "list_all (cut_choice_shape cut_iatom_shape) (lp_cut_state_eval s LPIVar)"
+    and correct: "logic_runtime_state_correct snd (prolog_ranked_stack s)"
+    and ordinary: "prolog_ordinary reserved (cut_rank_program (cut_program_back P)) (prolog_ranked_stack s)"
+  shows "prolog_execution_step snd reserved sig (cut_rank_program (cut_program_back P))
+    (prolog_ranked_stack s) (prolog_ranked_stack t)"
+  by (rule prolog_ordinary_mgu_step[OF rational_cut.no_step_sound[OF checked] shape program state correct ordinary])
 
 end
