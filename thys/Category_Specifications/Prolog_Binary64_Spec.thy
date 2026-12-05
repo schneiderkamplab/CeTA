@@ -21,4 +21,22 @@ definition prolog_nearest_even :: "int \<Rightarrow> int \<Rightarrow> int \<Rig
     0 < d \<and> (\<forall>k. abs (n - d * rounded) \<le> abs (n - d * k)) \<and>
     (2 * (n mod d) = d \<longrightarrow> even rounded)"
 
+datatype prolog_scalar = PrologInteger int | PrologBinary64 nat
+
+fun prolog_scalar_ratio where
+  "prolog_scalar_ratio (PrologInteger n) = Some (n, 1::int)"
+| "prolog_scalar_ratio (PrologBinary64 bits) = prolog_binary64_fraction bits"
+
+datatype prolog_comparison = PrologLess | PrologGreater | PrologLessEqual
+  | PrologGreaterEqual | PrologEqual | PrologNotEqual
+
+definition prolog_numeric_compare where
+  "prolog_numeric_compare cmp left right =
+    (case (prolog_scalar_ratio left, prolog_scalar_ratio right) of
+       (Some (n,d), Some (m,e)) \<Rightarrow> Some (case cmp of
+          PrologLess \<Rightarrow> n*e < m*d | PrologGreater \<Rightarrow> m*d < n*e
+        | PrologLessEqual \<Rightarrow> n*e \<le> m*d | PrologGreaterEqual \<Rightarrow> m*d \<le> n*e
+        | PrologEqual \<Rightarrow> n*e = m*d | PrologNotEqual \<Rightarrow> n*e \<noteq> m*d)
+     | _ \<Rightarrow> None)"
+
 end
