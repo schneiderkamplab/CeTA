@@ -14,14 +14,13 @@ def digest(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def prepare(evidence, output):
-    receipt = json.loads((evidence / "public-bridge-replay.json").read_text())
+def project_documents(evidence, output, receipt, count, projection_hash):
     archive = evidence / "evidence.zip"
     if digest(archive.read_bytes()) != receipt["archive_sha256"]:
         raise ValueError("archive digest mismatch")
     documents = receipt["documents"]
-    if len(documents) != 24 or len({d["certificate"] for d in documents}) != 24:
-        raise ValueError("expected 24 distinct archived documents")
+    if len(documents) != count or len({d["certificate"] for d in documents}) != count:
+        raise ValueError(f"expected {count} distinct archived documents")
     ceta = Path(__file__).resolve().parents[1]
     output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as work, zipfile.ZipFile(archive) as source:
@@ -57,9 +56,15 @@ project path = do
         subprocess.run([str(tmp / "project"), *paths], check=True)
         for doc, path in zip(documents, paths, strict=True):
             projected = path.with_suffix(".native").read_bytes()
-            if digest(projected) != doc["ceta_projected_xml_sha256"]:
+            if digest(projected) != doc[projection_hash]:
                 raise ValueError("projected XML digest mismatch: " + path.name)
             (output / (path.name + ".xml")).write_bytes(projected)
+    return paths, checks
+
+
+def prepare(evidence, output):
+    receipt = json.loads((evidence / "public-bridge-replay.json").read_text())
+    paths, checks = project_documents(evidence, output, receipt, 24, "ceta_projected_xml_sha256")
     theory = ['theory Binary64_Archive_Replay',
               '  imports "Category_Prolog_Binary64_Bridge.Prolog_Binary64_Public_Checker"',
               '    "Category_LP_Library.LP_Prolog_List_Observation_Code"', 'begin',
