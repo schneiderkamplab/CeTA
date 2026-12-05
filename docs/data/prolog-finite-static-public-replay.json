@@ -1,0 +1,50 @@
+{
+  "isabelle_revision": "f5ac985124e4dcc759f78800f14344882049125e",
+  "lean_revision": "0cf2b87020be6f228351a389c06ef27d116afbc9",
+  "family": "prologEstablishedFiniteSEGDependencyTriplesProof",
+  "isabelle_theorem": "prolog_finite_static_document_termination",
+  "lean_theorem": "CetaLean.CategoryBridges.PrologFiniteTripleExecution.document_static_termination",
+  "documents": [
+    {
+      "certificate": "9b2fe117e0b46c7f14aa737043a885eb8f023d6b73c0796bfbb58c1dbabbe022",
+      "predicate": "1:prolog_data_65",
+      "modes": [
+        true
+      ],
+      "closed_predicates": [
+        "2:prolog_data_63",
+        "1:prolog_data_65"
+      ],
+      "clauses": 68,
+      "clauses_with_closed_predicate": 4,
+      "lean_public_termination": true,
+      "incomplete_predicate_set_rejected": true,
+      "isabelle_public_termination": true,
+      "projected_xml_sha256": "d7e46ae66cb3bf2fa3a4c314d191e2e8b7053a6bccecd93d986433d9923db9e2"
+    },
+    {
+      "certificate": "ca17f9e143b1bf07ce75e207cbd02713e04361e8c854ccda71d52b5d665bbe37",
+      "predicate": "0:prolog_data_74",
+      "modes": [],
+      "closed_predicates": [
+        "1:prolog_data_67",
+        "0:prolog_data_74"
+      ],
+      "clauses": 68,
+      "clauses_with_closed_predicate": 4,
+      "lean_public_termination": true,
+      "incomplete_predicate_set_rejected": true,
+      "isabelle_public_termination": true,
+      "projected_xml_sha256": "32cd5c6c5ba00d1467bc4b02dfa820130b9656528010f1e2fbcca69db01cb198"
+    }
+  ],
+  "isabelle_export_sha256": "82b3eff4c04ab387ade0e8dcacab9caeb6ea4d66559e165683b4c4ae35ba6c1c",
+  "isabelle_replay_executable_sha256": "ce5b68e2daecb8fc8aff86b96784a0cd9b8cb66122421b9865855c4764ae8bda",
+  "source_population_sha256": "de965471a750ebd578976b2651f0bc82253f31bc29054887ead655da04c2a27a",
+  "documents_scanned": 28,
+  "lean_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ]
+}
