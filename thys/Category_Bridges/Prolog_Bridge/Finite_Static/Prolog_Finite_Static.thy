@@ -42,12 +42,12 @@ proof -
   show ?thesis using head body[OF valid(2)] by blast
 qed
 
-lemma prolog_static_cut_edge:
+lemma prolog_closed_cut_edge:
   fixes P :: "(string,string) logic_cut_program"
   assumes prob: "logic_cut_problem A P p modes" and step: "logic_cut_step A logic_rational P s t"
     and correct: "logic_runtime_state_correct A s" and rat: "list_all logic_rational_choice s"
     and safe: "list_all (prolog_static_choice allowed) s"
-    and ordinary: "\<And>f n. allowed f \<Longrightarrow> (f,n) \<notin> B"
+    and ordinary: "\<And>f ts gs es. s = LogicGoals (LogicAtom (LAtom f ts) # gs) # es \<Longrightarrow> (f,length ts) \<notin> B"
   shows "(cut_state s,cut_state t) \<in> lpp_atomic_source (cut_program P) B U"
   using step
 proof (cases rule: logic_cut_step.cases)
@@ -55,7 +55,7 @@ proof (cases rule: logic_cut_step.cases)
 next
   case (case_call m f ts gs es)
   have inactive: "\<not> lpp_builtin_active B (cut_state s)"
-    using case_call safe by (auto simp: lpp_builtin_active_def dest: ordinary)
+    using case_call ordinary[OF case_call(1)] by (auto simp: lpp_builtin_active_def)
   have fresh: "lp_cut_fresh m (cut_state s)" using case_call by (simp only: case_call(1) cut_fresh)
   have edge: "(cut_state s,cut_state t) \<in> lp_cut_mgu_source (cut_program P)"
     using lp_cut_mgu_source.case_call[where P="cut_program P" and f=f and ts="map cut_tree ts"
@@ -97,5 +97,14 @@ next
     rule prolog_unification_failure.backtrack)
     (use correct rat unify_fail in \<open>auto simp: prolog_unifiable_def logic_substitution_in_def\<close>)
 qed (use safe in auto)
+
+lemma prolog_static_cut_edge:
+  fixes P :: "(string,string) logic_cut_program"
+  assumes prob: "logic_cut_problem A P p modes" and step: "logic_cut_step A logic_rational P s t"
+    and correct: "logic_runtime_state_correct A s" and rat: "list_all logic_rational_choice s"
+    and safe: "list_all (prolog_static_choice allowed) s"
+    and ordinary: "\<And>f n. allowed f \<Longrightarrow> (f,n) \<notin> B"
+  shows "(cut_state s,cut_state t) \<in> lpp_atomic_source (cut_program P) B U"
+  by (rule prolog_closed_cut_edge[OF prob step correct rat safe]) (use safe ordinary in auto)
 
 end
