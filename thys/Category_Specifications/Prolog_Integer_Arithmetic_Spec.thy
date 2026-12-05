@@ -53,6 +53,11 @@ inductive prolog_is_instantiation_step where
   error: "prolog_finite_operand_error e \<Longrightarrow>
     prolog_is_instantiation_step is_name (LogicGoals (LogicAtom (LAtom is_name [a,e])#gs)#es) []"
 
+inductive prolog_zero_divisor where
+  binary: "f = prolog_integer_divide S \<or> f = prolog_integer_modulo S \<Longrightarrow>
+    prolog_integer_evaluates S a n \<Longrightarrow> prolog_integer_evaluates S b 0 \<Longrightarrow>
+    prolog_zero_divisor S (LFun (LogicUser f) [a,b])"
+
 inductive prolog_integer_is_step where
   success: "prolog_integer_is S a e (Some mu) \<Longrightarrow>
     (\<forall>g\<in>set gs. \<forall>t\<in>set (logic_goal_terms g). logic_tree_arity_correct (logic_symbol_arity A) t) \<Longrightarrow>
@@ -61,6 +66,8 @@ inductive prolog_integer_is_step where
 | failure: "prolog_integer_is S a e None \<Longrightarrow>
     prolog_integer_is_step S is_name A (LogicGoals (LogicAtom (LAtom is_name [a,e])#gs)#es) es"
 | error: "prolog_is_instantiation_step is_name s t \<Longrightarrow> prolog_integer_is_step S is_name A s t"
+| zero_divisor: "prolog_zero_divisor S e \<Longrightarrow>
+    prolog_integer_is_step S is_name A (LogicGoals (LogicAtom (LAtom is_name [a,e])#gs)#es) []"
 
 inductive prolog_integer_comparison_step where
   test: "prolog_integer_test S cmp a b held \<Longrightarrow>

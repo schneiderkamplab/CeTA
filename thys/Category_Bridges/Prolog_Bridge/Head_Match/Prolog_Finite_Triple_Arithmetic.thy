@@ -226,6 +226,26 @@ proof -
   show ?thesis by (cases out) (simp_all add: prolog_encoded_integer_assignment[OF assign])
 qed
 
+lemma prolog_public_zero_divisor:
+  assumes "prolog_zero_divisor prolog_source_integer_signature e"
+  shows "lpp_finite_is_outcome target_value (cut_tree e) LPPBuiltinError"
+  using assms
+proof (cases rule: prolog_zero_divisor.cases)
+  case (binary f a n b)
+  have no_eval: "\<not> prolog_integer_evaluates prolog_source_integer_signature (LFun (LogicUser f) [a,b]) k" for k
+  proof
+    assume "prolog_integer_evaluates prolog_source_integer_signature (LFun (LogicUser f) [a,b]) k"
+    then obtain m where ev: "prolog_integer_evaluates prolog_source_integer_signature b m"
+      and nz: "m \<noteq> 0" using binary(2)
+      by (cases rule: prolog_integer_evaluates.cases) (auto simp: prolog_source_integer_signature_def)
+    from nz prolog_source_integer_unique[OF ev binary(4)] show False by simp
+  qed
+  have "\<not> lpp_integer_evaluation (cut_tree e) k" for k
+    using no_eval prolog_native_source_integer[where t="cut_tree e" and n=k] binary by auto
+  with binary prolog_source_integer_ground[OF binary(3)] prolog_source_integer_ground[OF binary(4)]
+  show ?thesis by (auto simp: lpp_finite_is_outcome_def intro: lp_seg_ground.intros)
+qed
+
 lemma prolog_finite_integer_step:
   assumes "prolog_integer_is_step prolog_source_integer_signature ''2:is'' A s t"
   shows "(cut_state s,cut_state t) \<in> lpp_atomic_source P lpp_builtin_signature lpp_finite_source_builtin"
@@ -244,6 +264,12 @@ next
   show ?thesis by simp
 next
   case error then show ?thesis by (auto intro: prolog_finite_is_error_step)
+next
+  case (zero_divisor e a gs es)
+  have builtin: "lpp_finite_source_builtin ''2:is'' [cut_tree a,cut_tree e] LPPBuiltinError"
+    using prolog_public_zero_divisor[OF zero_divisor(3)] by (simp add: lpp_finite_source_builtin_def)
+  from zero_divisor lpp_atomic_source.error[where U=lpp_finite_source_builtin, OF builtin, where gs="map cut_igoal gs" and es="cut_state es" and P=P and B=lpp_builtin_signature]
+  show ?thesis by simp
 qed
 
 theorem prolog_finite_triple_checked_query_with_integer_is:
