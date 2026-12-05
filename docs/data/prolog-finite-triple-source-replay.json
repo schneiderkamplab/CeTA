@@ -1,0 +1,300 @@
+{
+  "family": "prologEstablishedFiniteSEGDependencyTriplesProof",
+  "theorem": "prolog_finite_triple_public_execution",
+  "checker_revision": "c5ad58b511efc617256869d335e120dbb17ab44f",
+  "scope": "The public XML checker accepted each CPF projection and returned a program of the stated length with the stated predicate and modes. The execution theorem requires simulation of additional source steps.",
+  "documents": [
+    {
+      "certificate": "00dbeeaea971d94f417dc6014b72b9074a92fb9419f04faf6f6967746f5f0338",
+      "predicate": "2:prolog_data_73756d6c697374",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 66,
+      "projected_xml_sha256": "050fc311f30255d64248a22032b0b24e39bfa64685f5dc40873002d4cf98f9d0"
+    },
+    {
+      "certificate": "1983466a5dfa86bc6bc5f63786419594d16bb7763cb25ca9137c61ce311c0a4b",
+      "predicate": "2:prolog_data_71",
+      "modes": [
+        false,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "4c37920245278787b3739bf18741b5e5cd2f018f20fd70c0778e0cab6076fc57"
+    },
+    {
+      "certificate": "1b4dd39295342650f40d6ebf19a8485e70fa9121dac370177d4f712e93ebfe21",
+      "predicate": "1:prolog_data_6576656e537061636564",
+      "modes": [
+        true
+      ],
+      "clauses": 66,
+      "projected_xml_sha256": "354813dc3037b94115436b533d421c407152662fef1ede2ae69a57b2c377927d"
+    },
+    {
+      "certificate": "218999e9c18aaaf9b0c5842f795192813aa83058100dde68e540a9cfb290faee",
+      "predicate": "2:prolog_data_656e636f64655f646972656374",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 71,
+      "projected_xml_sha256": "2d8d280bf28ccf8b053b9fb9b77bbecf7088b55a56efaefff812a1218256e596"
+    },
+    {
+      "certificate": "23bf960222cf36b152e7f415368b0e5387a6deafe28cb0bbfcef677cd042fa9b",
+      "predicate": "2:prolog_data_61726561",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 66,
+      "projected_xml_sha256": "0a0ea85bde2f82b1db0c64e9a7ba8a4fe0cd902e12d66c30bd04fad370dc06bd"
+    },
+    {
+      "certificate": "2fade70a14b780df0c09e3dc52e77c76adc2dd21dfbb537c7060eee1fb0be93e",
+      "predicate": "2:prolog_data_73756d6c697374",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "6f5991320d5df492dc2a50831b2ff800b2d93598bd94ef28e81ba00ef95a62ed"
+    },
+    {
+      "certificate": "34009795e8230908d91ea42372def55292be89d861eea06fff0f27f179f0f7c9",
+      "predicate": "2:prolog_data_72656332",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 68,
+      "projected_xml_sha256": "c45e4937c52048b6150ef4d903ef78b62ac72a922053eed9a4f9682833d63a57"
+    },
+    {
+      "certificate": "3769d696976654e2fbd06324b3bb91d66205d39bc75810ebbf704b723bd3e2ae",
+      "predicate": "4:prolog_data_736c696365",
+      "modes": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "d82d23790ad5529451e2cd901820e99a9751f97e255db9b7cdb5820475761c84"
+    },
+    {
+      "certificate": "3c88106d4e50483bccfe5c88b0539a8c547b362e6068d91187bcf36f6ba0907e",
+      "predicate": "4:prolog_data_73706c6974",
+      "modes": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "clauses": 66,
+      "projected_xml_sha256": "d7b95f1041b0ea7890296680de11b21ad048db2e2d9bf97007521f94a9093b35"
+    },
+    {
+      "certificate": "3e8fc2a193908dd9d25dcee9368d4357f598ff13ae9dcc64324f98e9e824541e",
+      "predicate": "3:prolog_data_696e6e65725f70726f64756374",
+      "modes": [
+        true,
+        true,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "3aeceda24cff4a5fff569a2ea810682197c59f925b3a7a430a25daac63616d09"
+    },
+    {
+      "certificate": "4b9e8a9009a0132d1e6ed630405c9c0101944f39ba821da74246e8b152c28924",
+      "predicate": "1:prolog_data_7175657279",
+      "modes": [
+        true
+      ],
+      "clauses": 116,
+      "projected_xml_sha256": "4f19827b75f3936ba5c120900e9c4c7d7673303c794452e726bd1de24fb9b999"
+    },
+    {
+      "certificate": "6bea90e7e87b1153041242f69020b8c473511c4d9df64775594c8744b2d11662",
+      "predicate": "3:prolog_data_616464",
+      "modes": [
+        false,
+        true,
+        false
+      ],
+      "clauses": 69,
+      "projected_xml_sha256": "b2e56089f6ae4f6777f4b5efa830cbf90f61944282e0962f784d3b224dedfd73"
+    },
+    {
+      "certificate": "939dc4271e53c30649984b815e1491b41abb6c4e834fc38dfff62188d562432c",
+      "predicate": "2:prolog_data_74696d65736c697374",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "41a243cf22c5a3f264599a00ce5d76626c2d0672fa5745a73412f54d900f7895"
+    },
+    {
+      "certificate": "95f8b8eb1e32905c5e5da79ebe1d3237563161aa8a14d4954379eca9aff3a551",
+      "predicate": "8:prolog_data_6d6f6e6579",
+      "modes": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "clauses": 78,
+      "projected_xml_sha256": "59b4ca65240ae870b3f81d2ba0755e5a7a5fcb9daf1f694926a582b46a5a5c64"
+    },
+    {
+      "certificate": "9632d4de74cb5d396b8dff6f57c119d152d408fdb8e08063f88b2cc4bc9a0cb1",
+      "predicate": "2:prolog_data_73657269616c697a6530",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 78,
+      "projected_xml_sha256": "39d0da82bbb88df7048d33ea45487549f97212a01edc217f7094093a620fe324"
+    },
+    {
+      "certificate": "9b2fe117e0b46c7f14aa737043a885eb8f023d6b73c0796bfbb58c1dbabbe022",
+      "predicate": "1:prolog_data_65",
+      "modes": [
+        true
+      ],
+      "clauses": 68,
+      "projected_xml_sha256": "d7e46ae66cb3bf2fa3a4c314d191e2e8b7053a6bccecd93d986433d9923db9e2"
+    },
+    {
+      "certificate": "9d54221cb94b07ce3c180fc1df254910cb5a491bcc3b274e3f41330a880c67f1",
+      "predicate": "1:prolog_data_6576656e53706163656432",
+      "modes": [
+        true
+      ],
+      "clauses": 68,
+      "projected_xml_sha256": "29aff6dea7ab96b1e944d15c5338ff7f570c9ebfce6a8163fda13945942c2a42"
+    },
+    {
+      "certificate": "9e962ea73292f49d014b95ffe537c58040684329c5d548868b6dd915227f8210",
+      "predicate": "3:prolog_data_64726f70",
+      "modes": [
+        true,
+        true,
+        false
+      ],
+      "clauses": 68,
+      "projected_xml_sha256": "dfc012f8aaf3f77bea635f00a24a608a0426852c5f6320a680eb76ae6441dc15"
+    },
+    {
+      "certificate": "a04b6465fba011141027457fa9f879a899d759775820c02dd5d1d5911cb8dd3c",
+      "predicate": "2:prolog_data_61726561",
+      "modes": [
+        true,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "5810b94ab1795bf8226b30e177f28447d628676e00ad634b0f767c9ffef02c0b"
+    },
+    {
+      "certificate": "b515662db6ed8288650c067303ae00d2fa67a133012f0b63ee2575ebf25bf8f7",
+      "predicate": "3:prolog_data_636f756e74",
+      "modes": [
+        true,
+        true,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "4878bfa08341e16a271cc5a21a4603578881c939375c0b2e4a1e2cd3daa5b496"
+    },
+    {
+      "certificate": "be6a8a1af92489148ed0a620dfc345206d65bf9da97a7725eb016ee4bc76491f",
+      "predicate": "3:prolog_data_636f756e74416c6c",
+      "modes": [
+        true,
+        true,
+        false
+      ],
+      "clauses": 68,
+      "projected_xml_sha256": "b0b44cf30e9a0de8c302d85811a61f9dad06fdd4b3e383d6c43caf71f9b2367b"
+    },
+    {
+      "certificate": "bf408feb6d84dfafe5da4468db4527773b874e484f99476b8db6730b642ab124",
+      "predicate": "3:prolog_data_696e6e65725f70726f64756374",
+      "modes": [
+        true,
+        true,
+        false
+      ],
+      "clauses": 66,
+      "projected_xml_sha256": "44d0c523ece2c3b92c0de3652b362db3976d6fe7dce79a8412820c0cac45f084"
+    },
+    {
+      "certificate": "ca17f9e143b1bf07ce75e207cbd02713e04361e8c854ccda71d52b5d665bbe37",
+      "predicate": "0:prolog_data_74",
+      "modes": [],
+      "clauses": 68,
+      "projected_xml_sha256": "32cd5c6c5ba00d1467bc4b02dfa820130b9656528010f1e2fbcca69db01cb198"
+    },
+    {
+      "certificate": "d5a4e7c26d4c095d822cb2044d08d395274ccd6e8869b1e108c1abcb60c8383d",
+      "predicate": "4:prolog_data_696e736572745f6174",
+      "modes": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "clauses": 67,
+      "projected_xml_sha256": "182576e624c6f9c79d566abc6d10e0760675d0faeb1b73e116d697d3cc1c4d51"
+    },
+    {
+      "certificate": "d61cd08a775f4b828d50590dbb006677ad047283df87d559aeb8dc2cfff0e7cf",
+      "predicate": "3:prolog_data_656c656d656e745f6174",
+      "modes": [
+        false,
+        true,
+        true
+      ],
+      "clauses": 66,
+      "projected_xml_sha256": "99a65aadcc346f6d58844e479262ba6fc78a22bf290b0d124bf291b95fae6419"
+    },
+    {
+      "certificate": "d68c1c06cc0bab0670203effdabea01fec39c0b6bc36de9a480c2a89ec0892a8",
+      "predicate": "0:prolog_data_70",
+      "modes": [],
+      "clauses": 68,
+      "projected_xml_sha256": "ef33d385d259040d217279ba9f1008952b298d2b66b782830ee36f5b115b9c5b"
+    },
+    {
+      "certificate": "d8f0e4b09cbc86fadca4bf0946d2a059d314371c282fe36f9a4cb25945d4298e",
+      "predicate": "3:prolog_data_6d6d756c7469706c79",
+      "modes": [
+        true,
+        true,
+        false
+      ],
+      "clauses": 79,
+      "projected_xml_sha256": "b7969da5823fa499da8ce6f664c45e9627899d1f94354f1fc7dd10d5d83ffb5a"
+    },
+    {
+      "certificate": "e0e4dc85ccb951b5dbfb416ac2ee299e89cd718e49a7ba7eed08589af1d12290",
+      "predicate": "4:prolog_data_72656d6f76655f6174",
+      "modes": [
+        false,
+        true,
+        true,
+        false
+      ],
+      "clauses": 66,
+      "projected_xml_sha256": "edfbd3f320ec4341c4d28569e2cf2dc1ed26558992cc2632f9a9053c05088ff8"
+    }
+  ]
+}
