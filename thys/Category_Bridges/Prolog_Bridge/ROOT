@@ -47,4 +47,5 @@ session Category_Prolog_Branch_Bridge in Branch = Category_LP_Bridge +
 
 session Category_Prolog_Finite_Triple_Bridge in Finite_Triple = Category_Prolog_Branch_Bridge +
   options [document = false, quick_and_dirty = false]
-  theories Prolog_Finite_Triple_Execution
+  sessions Category_Specifications
+  theories Prolog_Finite_Triple_Calls
