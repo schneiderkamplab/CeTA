@@ -36,6 +36,7 @@ session Category_Specifications = HOL +
     Prolog_Integer_Arithmetic_Spec
     Prolog_Branch_Spec
     Prolog_Defined_Call_Spec
+    Prolog_Head_Match_Spec
     Prolog_Numeric_Execution_Spec
     Prolog_Execution_Spec
     Prolog_Call_Trace_Spec

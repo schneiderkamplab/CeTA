@@ -49,3 +49,8 @@ session Category_Prolog_Finite_Triple_Bridge in Finite_Triple = Category_Prolog_
   options [document = false, quick_and_dirty = false]
   sessions Category_Specifications
   theories Prolog_Finite_Triple_Calls
+
+session Category_Prolog_Head_Match_Bridge in Head_Match = Category_Prolog_Finite_Triple_Bridge +
+  options [document = false, quick_and_dirty = false]
+  sessions Category_Specifications Category_Properties
+  theories Prolog_Head_Match
