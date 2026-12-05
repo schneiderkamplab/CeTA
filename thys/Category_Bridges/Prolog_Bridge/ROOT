@@ -68,4 +68,4 @@ session Category_Prolog_Finite_Static_Bridge in Finite_Static = Category_Prolog_
 session Category_Prolog_Finite_Static_Document in Finite_Static_Document = Category_Prolog_Finite_Numeric_Bridge +
   options [document = false, quick_and_dirty = false]
   sessions Category_Prolog_Finite_Static_Bridge Category_Prolog_Static_Properties Category_Properties
-  theories Prolog_Finite_Static_Document Prolog_Finite_Disequality_Document
+  theories Prolog_Finite_Static_Document Prolog_Finite_Disequality_Document Prolog_Finite_Numeric_Document
