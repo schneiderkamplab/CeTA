@@ -4,12 +4,13 @@ theory Prolog_Head_Match
     "Category_Properties.LP_Rational_Factorization"
 begin
 
-lemma prolog_rational_common_instance:
+lemma prolog_project_unifiers:
   assumes ar: "logic_tree_arity_correct (logic_symbol_arity A) a"
     and br: "logic_tree_arity_correct (logic_symbol_arity A) b"
     and ra: "logic_rational a" and rb: "logic_rational b"
     and eq: "logic_subst s a = logic_subst r b"
-  shows "prolog_common_instance A a b"
+  shows "\<exists>u v. logic_substitution_in (\<lambda>t. logic_tree_arity_correct (logic_symbol_arity A) t \<and> logic_rational t) u \<and> logic_substitution_in (\<lambda>t. logic_tree_arity_correct (logic_symbol_arity A) t \<and> logic_rational t) v \<and>
+    logic_subst u a = logic_subst v b \<and> (s=r \<longrightarrow> u=v)"
 proof -
   let ?N = "logic_subst s ` {u. logic_subtree u a} \<union> logic_subst r ` {u. logic_subtree u b}"
   let ?p = "logic_finite_projection ?N undefined"
@@ -21,10 +22,51 @@ proof -
     by (rule logic_finite_projection_subst) auto
   have same: "logic_subst (?rank \<circ> (?p \<circ> s)) a = logic_subst (?rank \<circ> (?p \<circ> r)) b"
     using eq l rr by (metis logic_arity_project_subst ar br)
-  show ?thesis unfolding prolog_common_instance_def
+  show ?thesis
     by (rule exI[of _ "?rank \<circ> (?p \<circ> s)"], rule exI[of _ "?rank \<circ> (?p \<circ> r)"])
       (simp add: same logic_substitution_in_def logic_arity_project_correct
         logic_arity_project_rational logic_finite_projection_rational[OF fin])
+qed
+
+lemma prolog_rational_common_instance:
+  assumes ar: "logic_tree_arity_correct (logic_symbol_arity A) a"
+    and br: "logic_tree_arity_correct (logic_symbol_arity A) b"
+    and ra: "logic_rational a" and rb: "logic_rational b"
+    and eq: "logic_subst s a = logic_subst r b"
+  shows "prolog_common_instance A a b"
+  using prolog_project_unifiers[OF ar br ra rb eq] unfolding prolog_common_instance_def by blast
+
+lemma prolog_standalone_unifiable_iff:
+  fixes a b :: "('f logic_symbol,string) logic_tree"
+  assumes ar: "logic_tree_arity_correct (logic_symbol_arity A) a" and ra: "logic_rational a"
+    and br: "logic_tree_arity_correct (logic_symbol_arity A) b" and rb: "logic_rational b"
+  shows "prolog_unifiable A a b \<longleftrightarrow> (\<exists>s :: string \<Rightarrow> ('f lp_cut_symbol,string) lp_iterm.
+    lp_isubst (cut_tree a) s = lp_isubst (cut_tree b) s)"
+proof
+  assume "prolog_unifiable A a b"
+  then obtain s where eq: "logic_subst s a = logic_subst s b" unfolding prolog_unifiable_def by blast
+  show "\<exists>s :: string \<Rightarrow> ('f lp_cut_symbol,string) lp_iterm. lp_isubst (cut_tree a) s = lp_isubst (cut_tree b) s"
+    by (rule exI[of _ "cut_tree \<circ> s"]) (simp only: cut_tree_subst[symmetric] eq)
+next
+  assume "\<exists>s :: string \<Rightarrow> ('f lp_cut_symbol,string) lp_iterm. lp_isubst (cut_tree a) s = lp_isubst (cut_tree b) s"
+  then obtain s :: "string \<Rightarrow> ('f lp_cut_symbol,string) lp_iterm" where eq: "lp_isubst (cut_tree a) s = lp_isubst (cut_tree b) s" by blast
+  have dec: "logic_subst (cut_tree_back \<circ> s) a = logic_subst (cut_tree_back \<circ> s) b"
+    by (subst cut_tree_injective[symmetric]) (simp add: cut_tree_subst eq o_def)
+  from prolog_project_unifiers[OF ar br ra rb dec] show "prolog_unifiable A a b"
+    unfolding prolog_unifiable_def by auto
+qed
+
+lemma prolog_standalone_unification_failure:
+  fixes A :: "'f arity"
+  assumes "prolog_unification_failure A s t"
+  shows "(cut_state s,cut_state t) \<in> lpp_atomic_source P B U"
+  using assms
+proof (cases rule: prolog_unification_failure.cases)
+  case (backtrack a b gs)
+  have no: "\<not>(\<exists>sigma :: string \<Rightarrow> ('f lp_cut_symbol,string) lp_iterm. lp_isubst (cut_tree a) sigma = lp_isubst (cut_tree b) sigma)"
+    using backtrack prolog_standalone_unifiable_iff[where A=A and a=a and b=b] by blast
+  from backtrack lp_cut_mgu_source.unify_fail[OF no, where gs="map cut_igoal gs" and es="cut_state t" and P=P]
+  show ?thesis by (auto simp: lpp_builtin_active_def intro: lpp_atomic_source.base)
 qed
 
 lemma prolog_common_instance_iff:

@@ -8,6 +8,17 @@ definition prolog_common_instance where
     logic_substitution_in (\<lambda>t. logic_tree_arity_correct (logic_symbol_arity A) t \<and> logic_rational t) r \<and>
     logic_subst s a = logic_subst r b)"
 
+definition prolog_unifiable where
+  "prolog_unifiable A a b \<longleftrightarrow> (\<exists>s.
+    logic_substitution_in (\<lambda>t. logic_tree_arity_correct (logic_symbol_arity A) t \<and> logic_rational t) s \<and>
+    logic_subst s a = logic_subst s b)"
+
+inductive prolog_unification_failure where
+  backtrack: "logic_tree_arity_correct (logic_symbol_arity A) a \<Longrightarrow> logic_rational a \<Longrightarrow>
+    logic_tree_arity_correct (logic_symbol_arity A) b \<Longrightarrow> logic_rational b \<Longrightarrow>
+    \<not> prolog_unifiable A a b \<Longrightarrow>
+    prolog_unification_failure A (LogicGoals (LogicUnify a b#gs)#es) es"
+
 inductive prolog_failed_head where
   backtrack: "c < length P \<Longrightarrow> fst (P!c) = LAtom h us \<Longrightarrow>
     logic_tree_arity_correct (logic_symbol_arity A) (LFun (LogicUser f) ts) \<Longrightarrow>

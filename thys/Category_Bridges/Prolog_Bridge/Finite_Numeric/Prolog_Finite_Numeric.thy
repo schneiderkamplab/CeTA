@@ -181,4 +181,21 @@ theorem prolog_finite_triple_checked_query_with_numeric_steps:
   by (rule prolog_finite_triple_checked_query_with_numeric_errors[OF assms(1-5)])
     (auto intro: prolog_finite_numeric_step simulate)
 
+theorem prolog_finite_triple_checked_query_with_unification_failure:
+  fixes args :: "(string logic_symbol,string) fo_term list" and SP :: "string lpp_success_clause list"
+    and fallback :: "(string,nat list) lab"
+  assumes "tp_spec I" "dpp_spec J"
+    "check_lpp_established_finite_triples I J fuel (cut_program P) D Q T roots contexts blocks q modes chain_pred predicates constructors
+      D' Q' outs fallback dnames pnames marks filters q' n positions labs proofs"
+    "lpp_check_transfer_program T SP receipts"
+    "logic_query (logic_symbol_arity A) (LogicUser q) modes (LAtom (LogicUser q) args)"
+    and simulate: "\<And>s t. (s,t) \<in> other \<Longrightarrow>
+      \<not> lpp_builtin_domain_bad lpp_builtin_signature lpp_finite_source_domain (cut_state s) \<Longrightarrow>
+      (cut_state s,cut_state t) \<in> lpp_atomic_source (cut_program P) lpp_builtin_signature lpp_finite_source_builtin"
+  shows "SN_on (({(s,t). prolog_branch_step ''2:;'' ''2:->'' s t \<or> logic_admin s = Some t} \<union>
+    ({(s,t). prolog_defined_call lpp_builtin_signature P s t} \<union> ({(s,t). prolog_failed_head A P s t} \<union> ({(s,t). prolog_successful_head A P s t} \<union> ({(s,t). prolog_integer_is_step prolog_source_integer_signature ''2:is'' A s t} \<union> ({(s,t). prolog_integer_comparison_step prolog_source_integer_signature prolog_comparison_name s t} \<union> ({(s,t). prolog_assignment_error prolog_source_numeric_signature s t} \<union> ({(s,t). prolog_numeric_step prolog_source_numeric_signature s t} \<union> ({(s,t). prolog_unification_failure A s t} \<union> other))))))))) \<union> {(s,t). prolog_undefined_call lpp_builtin_signature P s t})
+    {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
+  by (rule prolog_finite_triple_checked_query_with_numeric_steps[OF assms(1-5)])
+    (auto intro: prolog_standalone_unification_failure simulate)
+
 end
