@@ -1,12 +1,13 @@
 session Category_LP_Library in Library = Proof_Checker +
   options [document = false, quick_and_dirty = false, timeout = 600]
+  sessions ITS_Arithmetic
   directories "../../../Logic_Programming"
   theories LP_Cut_Table_XML LP_Cut_MGU_Normalize LP_Cut_NO_XML
     LP_Cut_Constructor_XML LP_Cut_MGU_XML LP_Cut_Projected_XML
     LP_Cut_SEG_Free_Certificate_XML LP_Cut_SEG_Projected_Certificate_XML
     LP_Cut_Return_Nested_Triples_XML LP_Cut_Return_Composed_Triples_XML
     LP_Cut_Return_Module_Triples_XML LP_Cut_Return_Triples_XML LP_Cut_SEG_Triple_XML
-    LP_Source_Unify_XML
+    LP_Source_Unify_XML LP_Prolog_Binary64_NO_Code
 
 session Category_LP_Bridge = Category_LP_Library +
   options [document = false, quick_and_dirty = false, timeout = 240]
