@@ -46,4 +46,7 @@ definition prolog_integer_test where
     (\<exists>n m. prolog_integer_evaluates S lhs n \<and> prolog_integer_evaluates S rhs m \<and>
       prolog_numeric_compare cmp (PrologInteger n) (PrologInteger m) = Some held)"
 
+definition prolog_finite_operand_error where
+  "prolog_finite_operand_error e \<longleftrightarrow> logic_finite e \<and> (\<exists>x. logic_subtree (LVar x) e)"
+
 end

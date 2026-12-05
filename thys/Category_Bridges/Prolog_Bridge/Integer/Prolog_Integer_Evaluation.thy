@@ -1,6 +1,6 @@
 theory Prolog_Integer_Evaluation
   imports "Category_Specifications.Prolog_Integer_Arithmetic_Spec"
-    "Category_LP_Bridge.LP_Cut_Ranked_Representation" "Category_LP_Library.LP_Prolog_Integer_Builtins"
+    "Category_LP_Bridge.LP_Cut_Ranked_Representation" "Category_LP_Library.LP_Prolog_Finite_Is"
 begin
 
 definition prolog_ranked_integer_signature :: "(string \<times> nat) prolog_integer_signature" where
@@ -91,5 +91,46 @@ lemma prolog_native_integer_test:
   using assms by (cases cmp)
     (fastforce simp: lpp_integer_compare_outcome_def prolog_integer_test_def prolog_numeric_compare_def
       intro: prolog_native_integer_evaluation)+
+
+lemma prolog_finite_public_value:
+  "lpp_finite_term e \<Longrightarrow> logic_finite (cut_rank_tree (cut_tree_back e))"
+proof (induct rule: lpp_finite_term.induct)
+  case (variable x)
+  then show ?case by (auto simp: logic_finite_def intro!: exI[of _ "SVar x"])
+next
+  case (node ts f)
+  let ?val = "\<lambda>t. cut_rank_tree (cut_tree_back t)"
+  let ?rep = "\<lambda>t. SOME u. ?val t = logic_embed u"
+  have rep: "logic_embed (?rep t) = ?val t" if "t \<in> set ts" for t
+    using node that someI_ex[of "\<lambda>u. ?val t = logic_embed u"]
+    by (auto simp: list_all_iff logic_finite_def)
+  have mapped: "map logic_embed (map ?rep ts) = map ?val ts"
+    by (simp only: map_map comp_def; rule map_cong[OF refl]; simp add: rep)
+  show ?case unfolding logic_finite_def
+    by (rule exI[of _ "SFun (cut_rank_symbol (cut_symbol_back f) (length ts)) (map ?rep ts)"])
+      (use mapped in \<open>simp add: map_map o_def\<close>)
+qed
+
+lemma prolog_finite_variable_occurs:
+  "lpp_finite_term e \<Longrightarrow> \<not> lp_seg_ground e \<Longrightarrow>
+    \<exists>x. logic_subtree (LVar x) (cut_rank_tree (cut_tree_back e))"
+  by (induct rule: lpp_finite_term.induct)
+    (fastforce simp: list_all_iff comp_def intro: logic_subtree.intros)+
+
+lemma prolog_native_finite_operand_error:
+  "lpp_finite_instantiation_error e \<Longrightarrow> prolog_finite_operand_error (cut_rank_tree (cut_tree_back e))"
+  unfolding lpp_finite_instantiation_error_def prolog_finite_operand_error_def
+  by (blast intro: prolog_finite_public_value prolog_finite_variable_occurs)
+
+lemma prolog_checked_finite_is_error:
+  assumes "lpp_check_finite_instantiation_error G F e"
+    "\<And>x. x\<in>G \<Longrightarrow> lp_seg_ground (eta x)" "\<And>x. x\<in>F \<Longrightarrow> \<exists>y. eta x=LPIVar y"
+  shows "prolog_finite_operand_error (cut_rank_tree (cut_tree_back (lp_ieval e eta))) \<and>
+    (lpp_finite_is_outcome a (lp_ieval e eta) result \<longleftrightarrow> result=LPPBuiltinError)"
+proof -
+  have err: "lpp_finite_instantiation_error (lp_ieval e eta)"
+    by (rule lpp_checked_finite_instantiation_error[OF assms(1)]) (auto intro: assms(2,3))
+  show ?thesis using prolog_native_finite_operand_error[OF err] lpp_finite_is_instantiation_error[OF err] by blast
+qed
 
 end
