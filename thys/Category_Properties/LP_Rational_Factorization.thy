@@ -122,4 +122,56 @@ proof -
   show ?thesis by (intro exI[of _ ?p] exI[of _ restore])
     (auto intro: logic_tag_projection_correct logic_tag_projection_rational[OF nf tf] project recover)
 qed
+
+text \<open>The caller and the clause use separate variable scopes. A single
+factor must account for both scopes, including terms that survive resolution.\<close>
+theorem logic_rational_scoped_mgu_unrestricted:
+  fixes a :: "('f,string) logic_tree" and A :: "'f arity"
+  defines "D \<equiv> \<lambda>t. logic_rational t \<and> logic_tree_arity_correct A t"
+  assumes left: "\<And>t. t \<in> insert a C \<Longrightarrow> D t"
+    and right: "\<And>t. t \<in> insert b H \<Longrightarrow> D t"
+    and finite: "finite C" "finite H"
+    and general: "\<And>u v. logic_substitution_in D u \<Longrightarrow> logic_substitution_in D v \<Longrightarrow>
+      logic_subst u a = logic_subst v b \<Longrightarrow> \<exists>k.
+      (\<forall>t\<in>insert a C. logic_subst k (logic_subst s t) = logic_subst u t) \<and>
+      (\<forall>t\<in>insert b H. logic_subst k (logic_subst r t) = logic_subst v t)"
+    and eq: "logic_subst u a = logic_subst v b"
+  shows "\<exists>k. (\<forall>t\<in>insert a C. logic_subst k (logic_subst s t) = logic_subst u t) \<and>
+    (\<forall>t\<in>insert b H. logic_subst k (logic_subst r t) = logic_subst v t)"
+proof -
+  let ?L = "insert a C" and ?R = "insert b H"
+  let ?O = "Pair u ` ?L \<union> Pair v ` ?R"
+  have fin: "finite ?O" using finite by simp
+  have wf: "logic_rational t \<and> logic_tree_arity_correct A t" if "(w,t) \<in> ?O" for w t
+    using that left right unfolding D_def by auto
+  obtain p restore where dom: "\<forall>x. logic_rational (p x) \<and> logic_tree_arity_correct A (p x)"
+    and factor: "\<forall>(w,t)\<in>?O. p (logic_subst w t) = logic_subst (p \<circ> w) t \<and>
+      logic_subst restore (p (logic_subst w t)) = logic_subst w t"
+  proof -
+    have ex: "\<exists>p restore. (\<forall>x. logic_rational (p x) \<and> logic_tree_arity_correct A (p x)) \<and>
+      (\<forall>(w,t)\<in>?O. p (logic_subst w t) = logic_subst (p \<circ> w) t \<and>
+      logic_subst restore (p (logic_subst w t)) = logic_subst w t)"
+      by (rule logic_rational_instance_factorization[OF fin]) (erule wf)
+    from ex show thesis using that by blast
+  qed
+  have pair: "p (logic_subst w t) = logic_subst (p \<circ> w) t \<and>
+    logic_subst restore (p (logic_subst w t)) = logic_subst w t"
+    if "(w,t) \<in> ?O" for w t
+    by (rule bspec[OF factor that, unfolded case_prod_conv])
+  note projected = pair[THEN conjunct1] and restored = pair[THEN conjunct2]
+  have d: "logic_substitution_in D (p \<circ> w)" for w
+    using dom by (simp add: logic_substitution_in_def D_def)
+  have ul: "(u,a) \<in> ?O" and vr: "(v,b) \<in> ?O" by auto
+  have same: "logic_subst (p \<circ> u) a = logic_subst (p \<circ> v) b"
+    by (simp only: projected[OF ul, symmetric] projected[OF vr, symmetric] eq)
+  obtain k where l: "\<forall>t\<in>?L. logic_subst k (logic_subst s t) = logic_subst (p \<circ> u) t"
+    and h: "\<forall>t\<in>?R. logic_subst k (logic_subst r t) = logic_subst (p \<circ> v) t"
+    using general[OF d d same] by blast
+  have lift: "logic_subst (\<lambda>x. logic_subst restore (k x)) (logic_subst z t) = logic_subst w t"
+    if mem: "(w,t) \<in> ?O" and inst: "logic_subst k (logic_subst z t) = logic_subst (p \<circ> w) t" for z w t
+    using restored[OF mem] by (simp only: logic_subst_composition[symmetric] inst projected[OF mem, symmetric])
+  show ?thesis by (intro exI[of _ "\<lambda>x. logic_subst restore (k x)"] conjI ballI)
+    (rule lift; use l h in auto)+
+qed
+
 end
