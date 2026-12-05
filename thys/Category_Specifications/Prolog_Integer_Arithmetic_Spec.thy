@@ -29,4 +29,16 @@ inductive prolog_integer_evaluates where
 | modulo: "prolog_integer_evaluates S a n \<Longrightarrow> prolog_integer_evaluates S b m \<Longrightarrow> m \<noteq> 0 \<Longrightarrow>
     prolog_integer_evaluates S (LFun (LogicUser (prolog_integer_modulo S)) [a,b]) (n mod m)"
 
+inductive prolog_integer_assignment where
+  bind: "prolog_integer_assignment S n (LVar x)
+    (Some (\<lambda>y. if y = x then LFun (LogicUser (prolog_integer_literal S n)) [] else LVar y))"
+| match_literal: "prolog_integer_assignment S n (LFun (LogicUser (prolog_integer_literal S n)) [])
+    (Some LVar)"
+| mismatch: "LFun f xs \<noteq> LFun (LogicUser (prolog_integer_literal S n)) [] \<Longrightarrow>
+    prolog_integer_assignment S n (LFun f xs) None"
+
+definition prolog_integer_is where
+  "prolog_integer_is S lhs expr result \<longleftrightarrow>
+    (\<exists>n. prolog_integer_evaluates S expr n \<and> prolog_integer_assignment S n lhs result)"
+
 end

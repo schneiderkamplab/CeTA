@@ -1,6 +1,6 @@
 theory Prolog_Integer_Evaluation
   imports "Category_Specifications.Prolog_Integer_Arithmetic_Spec"
-    "Category_LP_Bridge.LP_Cut_Ranked_Representation" "Category_LP_Library.LP_Prolog_Arithmetic"
+    "Category_LP_Bridge.LP_Cut_Ranked_Representation" "Category_LP_Library.LP_Prolog_Integer_Builtins"
 begin
 
 definition prolog_ranked_integer_signature :: "(string \<times> nat) prolog_integer_signature" where
@@ -39,5 +39,38 @@ corollary prolog_checked_integer_expression:
   shows "prolog_integer_evaluates prolog_ranked_integer_signature
     (cut_rank_tree (cut_tree_back (lp_ieval (lpp_expression_term e) eta))) (lpp_expression_value e rho)"
   by (rule prolog_native_integer_evaluation[OF lpp_expression_evaluation[OF assms]])
+
+lemma prolog_native_integer_assignment:
+  "prolog_integer_assignment prolog_ranked_integer_signature n (cut_rank_tree (cut_tree_back a))
+    (map_option (\<lambda>mu x. cut_rank_tree (cut_tree_back (mu x))) (lpp_integer_unifier a n))"
+proof (cases a)
+  case (LPIVar x)
+  show ?thesis unfolding LPIVar
+    by (simp add: fun_upd_def lpp_integer_value_def if_distrib[of cut_tree_back]
+      if_distrib[of cut_rank_tree] prolog_integer_assignment.bind[where S=prolog_ranked_integer_signature,
+      simplified prolog_ranked_integer_symbols] cong: if_cong)
+next
+  case (LPIFun f ts)
+  show ?thesis
+  proof (cases "a = lpp_integer_value n")
+    case True
+    then show ?thesis by (simp add: lpp_integer_value_def
+      prolog_integer_assignment.match_literal[where S=prolog_ranked_integer_signature,
+      simplified prolog_ranked_integer_symbols])
+  next
+    case False
+    hence "cut_rank_tree (cut_tree_back a) \<noteq> cut_rank_tree (cut_tree_back (lpp_integer_value n))"
+      by (metis cut_unrank_rank_tree cut_tree_native_roundtrip)
+    with False show ?thesis unfolding LPIFun
+      by (auto simp: lpp_integer_value_def prolog_integer_assignment.mismatch[where S=prolog_ranked_integer_signature,
+        simplified prolog_ranked_integer_symbols])
+  qed
+qed
+
+corollary prolog_native_integer_is:
+  "lpp_integer_evaluation e n \<Longrightarrow> prolog_integer_is prolog_ranked_integer_signature
+    (cut_rank_tree (cut_tree_back a)) (cut_rank_tree (cut_tree_back e))
+    (map_option (\<lambda>mu x. cut_rank_tree (cut_tree_back (mu x))) (lpp_integer_unifier a n))"
+  unfolding prolog_integer_is_def by (blast intro: prolog_native_integer_evaluation prolog_native_integer_assignment)
 
 end
