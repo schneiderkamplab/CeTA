@@ -8,4 +8,4 @@ session Category_Prolog_Binary64_Bridge = Category_LP_Cut_NO_Bridge +
 
 session Category_Prolog_Call_Trace_Bridge in Call_Trace = Category_Prolog_Binary64_Bridge +
   options [document = false, quick_and_dirty = false]
-  theories Prolog_Call_Trace_Unification
+  theories Prolog_Call_Trace_Resolution
