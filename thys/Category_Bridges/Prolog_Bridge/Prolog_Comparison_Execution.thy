@@ -1,18 +1,10 @@
 theory Prolog_Comparison_Execution
-  imports Prolog_Arithmetic_Expressions "Category_Specifications.Prolog_Execution_Spec"
+  imports "Category_Prolog_Integer_Bridge.Prolog_Comparison_Dispatch" Prolog_Arithmetic_Expressions "Category_Specifications.Prolog_Execution_Spec"
 begin
 
 fun prolog_literal_name where
   "prolog_literal_name (PrologInteger n) = lpp_integer_name n"
 | "prolog_literal_name (PrologBinary64 b) = lpp_binary64_name b"
-
-fun prolog_comparison_name where
-  "prolog_comparison_name PrologLess = ''2:<''"
-| "prolog_comparison_name PrologGreater = ''2:>''"
-| "prolog_comparison_name PrologLessEqual = ''2:=<''"
-| "prolog_comparison_name PrologGreaterEqual = ''2:>=''"
-| "prolog_comparison_name PrologEqual = ''2:=:=''"
-| "prolog_comparison_name PrologNotEqual = map char_of_nat [50,58,61,92,61]"
 
 definition prolog_ranked_signature :: "(string \<times> nat) prolog_numeric_signature" where
   "prolog_ranked_signature = \<lparr>

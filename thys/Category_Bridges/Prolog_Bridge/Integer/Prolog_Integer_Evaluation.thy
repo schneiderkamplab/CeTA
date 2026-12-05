@@ -1,5 +1,5 @@
 theory Prolog_Integer_Evaluation
-  imports "Category_Specifications.Prolog_Integer_Arithmetic_Spec"
+  imports Prolog_Comparison_Dispatch "Category_Specifications.Prolog_Integer_Arithmetic_Spec"
     "Category_LP_Bridge.LP_Cut_Ranked_Representation" "Category_LP_Library.LP_Prolog_Finite_Is"
 begin
 
@@ -72,14 +72,6 @@ corollary prolog_native_integer_is:
     (cut_rank_tree (cut_tree_back a)) (cut_rank_tree (cut_tree_back e))
     (map_option (\<lambda>mu x. cut_rank_tree (cut_tree_back (mu x))) (lpp_integer_unifier a n))"
   unfolding prolog_integer_is_def by (blast intro: prolog_native_integer_evaluation prolog_native_integer_assignment)
-
-fun prolog_integer_comparison_dispatch where
-  "prolog_integer_comparison_dispatch PrologLess = (LPPIntLess,False)"
-| "prolog_integer_comparison_dispatch PrologGreater = (LPPIntLess,True)"
-| "prolog_integer_comparison_dispatch PrologLessEqual = (LPPIntLessEqual,False)"
-| "prolog_integer_comparison_dispatch PrologGreaterEqual = (LPPIntLessEqual,True)"
-| "prolog_integer_comparison_dispatch PrologEqual = (LPPIntEqual,False)"
-| "prolog_integer_comparison_dispatch PrologNotEqual = (LPPIntNotEqual,False)"
 
 lemma prolog_native_integer_test:
   assumes "lpp_integer_compare_outcome (fst (prolog_integer_comparison_dispatch cmp))
