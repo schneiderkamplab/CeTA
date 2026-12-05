@@ -202,4 +202,37 @@ theorem prolog_finite_triple_checked_query_with_head_matching:
     {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
   by (rule prolog_finite_triple_checked_query_with_head_failure[OF assms(1-5)]) (auto intro: prolog_successful_head_step simulate)
 
+theorem prolog_finite_triple_checked_query_with_undefined_calls:
+  fixes args :: "(string logic_symbol,string) fo_term list" and SP :: "string lpp_success_clause list"
+    and fallback :: "(string,nat list) lab"
+  assumes "tp_spec I" "dpp_spec J"
+    "check_lpp_established_finite_triples I J fuel (cut_program P) D Q T roots contexts blocks q modes chain_pred predicates constructors
+      D' Q' outs fallback dnames pnames marks filters q' n positions labs proofs"
+    "lpp_check_transfer_program T SP receipts"
+    "logic_query (logic_symbol_arity A) (LogicUser q) modes (LAtom (LogicUser q) args)"
+    and simulate: "\<And>s t. (s,t) \<in> other \<Longrightarrow>
+      \<not> lpp_builtin_domain_bad lpp_builtin_signature lpp_finite_source_domain (cut_state s) \<Longrightarrow>
+      (cut_state s,cut_state t) \<in> lpp_atomic_source (cut_program P) lpp_builtin_signature lpp_finite_source_builtin"
+  shows "SN_on (({(s,t). prolog_branch_step ''2:;'' ''2:->'' s t \<or> logic_admin s = Some t} \<union>
+    ({(s,t). prolog_defined_call lpp_builtin_signature P s t} \<union> ({(s,t). prolog_failed_head A P s t} \<union> ({(s,t). prolog_successful_head A P s t} \<union> other)))) \<union> {(s,t). prolog_undefined_call lpp_builtin_signature P s t})
+    {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
+proof -
+  let ?R = "{(s,t). prolog_branch_step ''2:;'' ''2:->'' s t \<or> logic_admin s = Some t} \<union>
+    ({(s,t). prolog_defined_call lpp_builtin_signature P s t} \<union> ({(s,t). prolog_failed_head A P s t} \<union>
+    ({(s,t). prolog_successful_head A P s t} \<union> other)))"
+  have no_other: "([],t) \<notin> other" for t
+    using simulate[of "[]" t] by (auto simp: lpp_atomic_source_empty)
+  have empty: "\<And>t. ([],t) \<notin> ?R"
+    by (auto simp: no_other elim: prolog_branch_step.cases prolog_defined_call.cases
+      prolog_failed_head.cases prolog_successful_head.cases)
+  have stops: "lp_prolog_stop_extension ?R (\<lambda>s. prolog_undefined_call lpp_builtin_signature P s []) =
+      ?R \<union> {(s,t). prolog_undefined_call lpp_builtin_signature P s t}"
+    unfolding lp_prolog_stop_extension_def by (auto elim: prolog_undefined_call.cases intro: prolog_undefined_call.abort)
+  have sn: "SN_on (lp_prolog_stop_extension ?R (\<lambda>s. prolog_undefined_call lpp_builtin_signature P s []))
+      {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
+    by (rule lp_prolog_stop_extension_SN[OF _ empty],
+        rule prolog_finite_triple_checked_query_with_head_matching[OF assms])
+  show ?thesis using sn by (simp only: stops)
+qed
+
 end
