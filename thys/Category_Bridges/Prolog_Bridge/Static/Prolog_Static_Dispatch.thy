@@ -7,6 +7,15 @@ fun prolog_static_goal where
 | "prolog_static_goal allowed (LogicMeta t) = False"
 | "prolog_static_goal allowed _ = True"
 
+definition prolog_closed_predicates where
+  "prolog_closed_predicates names P = list_all (\<lambda>(h,body).
+    logic_predicate h \<in> set names \<longrightarrow> list_all (prolog_static_goal (\<lambda>f. f \<in> set names)) body) P"
+
+lemma prolog_closed_predicates_sound:
+  "prolog_closed_predicates names P \<Longrightarrow> (h,body) \<in> set P \<Longrightarrow> logic_predicate h \<in> set names \<Longrightarrow>
+   list_all (prolog_static_goal (\<lambda>f. f \<in> set names)) body"
+  by (auto simp: prolog_closed_predicates_def list_all_iff)
+
 fun prolog_static_choice where
   "prolog_static_choice allowed (LogicGoals gs) = list_all (prolog_static_goal allowed) gs"
 | "prolog_static_choice allowed (LogicClause gs i m) = list_all (prolog_static_goal allowed) gs"
@@ -32,21 +41,33 @@ lemma prolog_static_admin:
    list_all (prolog_static_choice allowed) t"
   by (induct s rule: logic_admin.induct) (auto split: logic_goal.splits intro: prolog_static_prune)
 
+lemma prolog_static_step_closed:
+  assumes edge: "logic_cut_step A d P s t" and safe: "list_all (prolog_static_choice allowed) s"
+    and program: "\<And>h body. (h,body)\<in>set P \<Longrightarrow> allowed (logic_predicate h) \<Longrightarrow> list_all (prolog_static_goal allowed) body"
+  shows "list_all (prolog_static_choice allowed) t"
+proof -
+  have body: "c < length P \<Longrightarrow> allowed (logic_predicate (fst (P!c))) \<Longrightarrow> g\<in>set (snd (P!c)) \<Longrightarrow> prolog_static_goal allowed g" for c g
+    using program[of "fst (P!c)" "snd (P!c)"] by (simp add: list_all_iff)
+  have predicate: "logic_mgu D a (logic_atom_map f h) u \<Longrightarrow> allowed (logic_predicate a) \<Longrightarrow> allowed (logic_predicate h)" for D a f h u
+    by (metis logic_mgu_def prolog_static_atom_map)
+  show ?thesis using edge safe
+    apply (cases rule: logic_cut_step.cases)
+    subgoal by (rule prolog_static_admin) assumption+
+    subgoal by (auto simp: list_all_iff)
+    subgoal for c r a gs u m es
+      using body[of c] predicate[of _ a _ "fst (P!c)" u]
+      by (auto simp: list_all_iff)
+    by (auto simp: list_all_iff)
+qed
+
 lemma prolog_static_step:
   assumes edge: "logic_cut_step A d P s t" and safe: "list_all (prolog_static_choice allowed) s"
     and program: "\<And>h body. (h,body)\<in>set P \<Longrightarrow> list_all (prolog_static_goal allowed) body"
   shows "list_all (prolog_static_choice allowed) t"
-proof -
-  have body: "c < length P \<Longrightarrow> g\<in>set (snd (P!c)) \<Longrightarrow> prolog_static_goal allowed g" for c g
-    using program[of "fst (P!c)" "snd (P!c)"] by (simp add: list_all_iff)
-  show ?thesis using edge safe
-    apply (cases rule: logic_cut_step.cases)
-    subgoal by (rule prolog_static_admin) assumption+
-    by (auto simp: list_all_iff intro: body)
-qed
+  by (rule prolog_static_step_closed[OF edge safe]) (auto intro: program)
 
-theorem prolog_static_termination_of_cut:
-  assumes program: "\<And>h body. (h,body)\<in>set P \<Longrightarrow> list_all (prolog_static_goal allowed) body"
+theorem prolog_static_termination_of_closed_cut:
+  assumes program: "\<And>h body. (h,body)\<in>set P \<Longrightarrow> allowed (logic_predicate h) \<Longrightarrow> list_all (prolog_static_goal allowed) body"
     and query: "allowed q" and disjoint: "\<And>f. allowed f \<Longrightarrow> \<not>reserved f"
     and cut: "lp_cut_rational_terminates A P q modes"
   shows "prolog_dispatch_terminates A reserved builtin P q modes"
@@ -67,9 +88,16 @@ proof (unfold prolog_dispatch_terminates_def, rule notI)
     if safe: "list_all (prolog_static_choice allowed) (run n)" for n
     using edge[of n] safe by (cases rule: prolog_dispatch_step.cases) (auto dest: disjoint simp: nonempty)
   have safe: "list_all (prolog_static_choice allowed) (run n)" for n
-    by (induct n) (use initial query in simp, metis ordinary prolog_static_step program)
+    by (induct n) (use initial query in simp, metis ordinary prolog_static_step_closed program)
   show False using cut admissible initial ordinary safe
     unfolding lp_cut_rational_terminates_def logic_cut_terminates_in_def by blast
 qed
+
+theorem prolog_static_termination_of_cut:
+  assumes program: "\<And>h body. (h,body)\<in>set P \<Longrightarrow> list_all (prolog_static_goal allowed) body"
+    and query: "allowed q" and disjoint: "\<And>f. allowed f \<Longrightarrow> \<not>reserved f"
+    and cut: "lp_cut_rational_terminates A P q modes"
+  shows "prolog_dispatch_terminates A reserved builtin P q modes"
+  by (rule prolog_static_termination_of_closed_cut[where allowed=allowed, OF _ query disjoint cut]) (auto intro: program)
 
 end
