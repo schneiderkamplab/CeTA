@@ -1,6 +1,6 @@
 theory Prolog_Ground_Disequality
   imports "Category_Specifications.Prolog_Disequality_Spec"
-    "Category_LP_Bridge.LP_Cut_Ranked_Representation"
+    "Category_LP_Bridge.LP_Cut_Ranked_MGU"
     "Category_LP_Library.LP_Prolog_Ground_Disequality"
 begin
 
@@ -15,6 +15,29 @@ proof -
   have "cut_tree (cut_unrank_tree (logic_subst s a)) = cut_tree (cut_unrank_tree (logic_subst s b))"
     using eq by simp
   then show ?thesis by (auto simp only: cut_unrank_subst cut_tree_subst)
+qed
+
+lemma prolog_public_unifier_of_native_rational:
+  fixes a b :: "(('f \<times> nat) logic_symbol,'v) logic_tree"
+    and s :: "'v \<Rightarrow> ('f lp_cut_symbol,'v) lp_iterm"
+  assumes ar: "logic_tree_arity_correct (logic_symbol_arity snd) a"
+    and br: "logic_tree_arity_correct (logic_symbol_arity snd) b"
+    and images: "\<And>x. logic_rational (cut_tree_back (s x))"
+    and solution: "lp_isubst (cut_tree (cut_unrank_tree a)) s = lp_isubst (cut_tree (cut_unrank_tree b)) s"
+  shows "prolog_unifiable snd a b"
+proof -
+  let ?u = "cut_tree_back \<circ> s"
+  have inv: "cut_tree \<circ> ?u = s" by (rule ext) simp
+  have eq: "logic_subst ?u (cut_unrank_tree a) = logic_subst ?u (cut_unrank_tree b)"
+    using solution by (subst cut_tree_injective[symmetric]) (simp only: cut_tree_subst inv)
+  have ranked: "logic_subst (cut_rank_tree \<circ> ?u) a = logic_subst (cut_rank_tree \<circ> ?u) b"
+    using arg_cong[OF eq, where f=cut_rank_tree]
+    by (simp only: cut_rank_subst cut_rank_unrank_tree[OF ar] cut_rank_unrank_tree[OF br])
+  have domain: "logic_substitution_in logic_rational (cut_rank_tree \<circ> ?u)"
+    using images by (simp add: logic_substitution_in_def cut_rank_rational)
+  show ?thesis unfolding prolog_unifiable_def
+    using logic_arity_unifiable_iff[where D=logic_rational and z=undefined, OF ar br logic_arity_project_rational]
+      domain ranked by blast
 qed
 
 lemma prolog_native_ground_unifiable:
