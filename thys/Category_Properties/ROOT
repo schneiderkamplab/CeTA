@@ -29,6 +29,7 @@ session Category_Properties = Category_Specifications +
     ITS_Properties
     LP_Properties
     LP_Variables_Properties
+    Prolog_Disequality_Properties
     LP_Cut_Examples
     LP_Cut_Execution_Properties
     LP_Domain_Properties
