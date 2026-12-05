@@ -37,3 +37,4 @@ session Category_Specifications = HOL +
     Prolog_Execution_Spec
     Prolog_Call_Trace_Spec
     Prolog_Dispatch_Spec
+    Prolog_Disequality_Spec
