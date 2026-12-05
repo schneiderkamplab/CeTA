@@ -29,3 +29,8 @@ session Category_Prolog_Static_SEG_Bridge in Static_SEG = Category_LP_Cut_Triple
   options [document = false, quick_and_dirty = false]
   sessions Category_Prolog_Static_Properties
   theories Prolog_Static_SEG_Public_Checker
+
+session Category_Prolog_Disequality_Bridge in Disequality = Category_LP_Bridge +
+  options [document = false, quick_and_dirty = false]
+  sessions Category_Specifications
+  theories Prolog_Ground_Disequality
