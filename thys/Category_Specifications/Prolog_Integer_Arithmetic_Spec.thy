@@ -1,5 +1,5 @@
 theory Prolog_Integer_Arithmetic_Spec
-  imports LP_Cut_Spec_Base
+  imports LP_Cut_Spec_Base Prolog_Binary64_Spec
 begin
 
 record 'f prolog_integer_signature =
@@ -40,5 +40,10 @@ inductive prolog_integer_assignment where
 definition prolog_integer_is where
   "prolog_integer_is S lhs expr result \<longleftrightarrow>
     (\<exists>n. prolog_integer_evaluates S expr n \<and> prolog_integer_assignment S n lhs result)"
+
+definition prolog_integer_test where
+  "prolog_integer_test S cmp lhs rhs held \<longleftrightarrow>
+    (\<exists>n m. prolog_integer_evaluates S lhs n \<and> prolog_integer_evaluates S rhs m \<and>
+      prolog_numeric_compare cmp (PrologInteger n) (PrologInteger m) = Some held)"
 
 end

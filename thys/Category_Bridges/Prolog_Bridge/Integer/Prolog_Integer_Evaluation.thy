@@ -73,4 +73,23 @@ corollary prolog_native_integer_is:
     (map_option (\<lambda>mu x. cut_rank_tree (cut_tree_back (mu x))) (lpp_integer_unifier a n))"
   unfolding prolog_integer_is_def by (blast intro: prolog_native_integer_evaluation prolog_native_integer_assignment)
 
+fun prolog_integer_comparison_dispatch where
+  "prolog_integer_comparison_dispatch PrologLess = (LPPIntLess,False)"
+| "prolog_integer_comparison_dispatch PrologGreater = (LPPIntLess,True)"
+| "prolog_integer_comparison_dispatch PrologLessEqual = (LPPIntLessEqual,False)"
+| "prolog_integer_comparison_dispatch PrologGreaterEqual = (LPPIntLessEqual,True)"
+| "prolog_integer_comparison_dispatch PrologEqual = (LPPIntEqual,False)"
+| "prolog_integer_comparison_dispatch PrologNotEqual = (LPPIntNotEqual,False)"
+
+lemma prolog_native_integer_test:
+  assumes "lpp_integer_compare_outcome (fst (prolog_integer_comparison_dispatch cmp))
+    (if snd (prolog_integer_comparison_dispatch cmp) then b else a)
+    (if snd (prolog_integer_comparison_dispatch cmp) then a else b) result"
+  shows "\<exists>held. prolog_integer_test prolog_ranked_integer_signature cmp
+    (cut_rank_tree (cut_tree_back a)) (cut_rank_tree (cut_tree_back b)) held \<and>
+    result = (if held then LPPBuiltinSuccess LPIVar else LPPBuiltinFailure)"
+  using assms by (cases cmp)
+    (fastforce simp: lpp_integer_compare_outcome_def prolog_integer_test_def prolog_numeric_compare_def
+      intro: prolog_native_integer_evaluation)+
+
 end
