@@ -1,5 +1,6 @@
 theory Prolog_Finite_Triple_Arithmetic
   imports Prolog_Head_Match "Category_Specifications.Prolog_Integer_Arithmetic_Spec"
+    "Category_Prolog_Integer_Bridge.Prolog_Comparison_Dispatch"
 begin
 
 lemma prolog_public_finite_operand_error:
@@ -261,5 +262,75 @@ theorem prolog_finite_triple_checked_query_with_integer_is:
     {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
   by (rule prolog_finite_triple_checked_query_with_undefined_calls[OF assms(1-5)])
     (auto intro: prolog_finite_integer_step simulate)
+
+lemma prolog_comparison_builtin:
+  fixes cmp :: prolog_comparison
+  defines "d \<equiv> prolog_integer_comparison_dispatch cmp"
+  assumes "lpp_finite_compare_outcome (fst d) (if snd d then b else a) (if snd d then a else b) out"
+  shows "lpp_finite_source_builtin (prolog_comparison_name cmp) [a,b] out"
+proof -
+  have dispatch: "lpp_source_comparison (prolog_comparison_name cmp) = Some d"
+    unfolding d_def by (cases cmp; simp_all; code_simp)
+  have names: "\<not> lpp_probe_name (prolog_comparison_name cmp) \<and>
+    prolog_comparison_name cmp \<notin> {''2:is'',lpp_disequality_predicate,''2:length'',''3:subtract'',''2:;'',''1:is_list'',''1:integer''}"
+    by (cases cmp; simp_all; code_simp)
+  show ?thesis using names assms(2) by (cases d)
+    (auto simp add: lpp_finite_source_builtin_def dispatch simp del: lpp_source_comparison.simps split: if_splits)
+qed
+
+lemma prolog_finite_integer_comparison_step:
+  assumes "prolog_integer_comparison_step prolog_source_integer_signature prolog_comparison_name s t"
+  shows "(cut_state s,cut_state t) \<in> lpp_atomic_source P lpp_builtin_signature lpp_finite_source_builtin"
+  using assms
+proof (cases rule: prolog_integer_comparison_step.cases)
+  case (test cmp a b held gs es)
+  then obtain n m where a: "prolog_integer_evaluates prolog_source_integer_signature a n"
+    and b: "prolog_integer_evaluates prolog_source_integer_signature b m"
+    and held: "prolog_numeric_compare cmp (PrologInteger n) (PrologInteger m) = Some held"
+    by (auto simp: prolog_integer_test_def)
+  have builtin: "lpp_finite_source_builtin (prolog_comparison_name cmp) [cut_tree a,cut_tree b]
+    (if held then LPPBuiltinSuccess LPIVar else LPPBuiltinFailure)"
+    apply (rule prolog_comparison_builtin)
+    using held prolog_ordered_integer_comparison[OF a b, where c="fst (prolog_integer_comparison_dispatch cmp)"]
+      prolog_ordered_integer_comparison[OF b a, where c="fst (prolog_integer_comparison_dispatch cmp)"]
+    by (cases cmp; cases held; auto simp: prolog_numeric_compare_def)
+  have ident: "lp_cut_map (\<lambda>t. lp_isubst t LPIVar) g = g" for g by (cases g) simp_all
+  show ?thesis
+  proof (cases held)
+    case True
+    with builtin have ok: "lpp_finite_source_builtin (prolog_comparison_name cmp) [cut_tree a,cut_tree b] (LPPBuiltinSuccess LPIVar)" by simp
+    from test True lpp_atomic_source.success[where U=lpp_finite_source_builtin, OF ok, where gs="map cut_igoal gs" and es="cut_state es" and P=P and B=lpp_builtin_signature]
+    show ?thesis by (simp add: map_map o_def ident)
+  next
+    case False
+    with builtin have fail: "lpp_finite_source_builtin (prolog_comparison_name cmp) [cut_tree a,cut_tree b] LPPBuiltinFailure" by simp
+    from test False lpp_atomic_source.failure[where U=lpp_finite_source_builtin, OF fail, where gs="map cut_igoal gs" and es="cut_state es" and P=P and B=lpp_builtin_signature]
+    show ?thesis by simp
+  qed
+next
+  case (instantiation_error a b cmp gs es)
+  have err: "lpp_finite_source_builtin (prolog_comparison_name cmp) [cut_tree a,cut_tree b] LPPBuiltinError"
+    apply (rule prolog_comparison_builtin)
+    using instantiation_error by (cases cmp; auto intro: prolog_public_comparison_error)
+  from instantiation_error lpp_atomic_source.error[where U=lpp_finite_source_builtin, OF err, where gs="map cut_igoal gs" and es="cut_state es" and P=P and B=lpp_builtin_signature]
+  show ?thesis by simp
+qed
+
+theorem prolog_finite_triple_checked_query_with_integer_comparisons:
+  fixes args :: "(string logic_symbol,string) fo_term list" and SP :: "string lpp_success_clause list"
+    and fallback :: "(string,nat list) lab"
+  assumes "tp_spec I" "dpp_spec J"
+    "check_lpp_established_finite_triples I J fuel (cut_program P) D Q T roots contexts blocks q modes chain_pred predicates constructors
+      D' Q' outs fallback dnames pnames marks filters q' n positions labs proofs"
+    "lpp_check_transfer_program T SP receipts"
+    "logic_query (logic_symbol_arity A) (LogicUser q) modes (LAtom (LogicUser q) args)"
+    and simulate: "\<And>s t. (s,t) \<in> other \<Longrightarrow>
+      \<not> lpp_builtin_domain_bad lpp_builtin_signature lpp_finite_source_domain (cut_state s) \<Longrightarrow>
+      (cut_state s,cut_state t) \<in> lpp_atomic_source (cut_program P) lpp_builtin_signature lpp_finite_source_builtin"
+  shows "SN_on (({(s,t). prolog_branch_step ''2:;'' ''2:->'' s t \<or> logic_admin s = Some t} \<union>
+    ({(s,t). prolog_defined_call lpp_builtin_signature P s t} \<union> ({(s,t). prolog_failed_head A P s t} \<union> ({(s,t). prolog_successful_head A P s t} \<union> ({(s,t). prolog_integer_is_step prolog_source_integer_signature ''2:is'' A s t} \<union> ({(s,t). prolog_integer_comparison_step prolog_source_integer_signature prolog_comparison_name s t} \<union> other)))))) \<union> {(s,t). prolog_undefined_call lpp_builtin_signature P s t})
+    {[LogicGoals [LogicAtom (LAtom q (map logic_embed args))]]}"
+  by (rule prolog_finite_triple_checked_query_with_integer_is[OF assms(1-5)])
+    (auto intro: prolog_finite_integer_comparison_step simulate)
 
 end
