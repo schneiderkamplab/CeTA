@@ -30,3 +30,4 @@ session Category_Specifications = HOL +
     LP_Cut_Rational_Spec
     LP_Infinite_Spec
     LP_Cut_Infinite_Spec
+    Prolog_Binary64_Spec
