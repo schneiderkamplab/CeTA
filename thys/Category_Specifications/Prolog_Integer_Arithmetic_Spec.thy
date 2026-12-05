@@ -49,4 +49,8 @@ definition prolog_integer_test where
 definition prolog_finite_operand_error where
   "prolog_finite_operand_error e \<longleftrightarrow> logic_finite e \<and> (\<exists>x. logic_subtree (LVar x) e)"
 
+inductive prolog_is_instantiation_step where
+  error: "prolog_finite_operand_error e \<Longrightarrow>
+    prolog_is_instantiation_step is_name (LogicGoals (LogicAtom (LAtom is_name [a,e])#gs)#es) []"
+
 end
