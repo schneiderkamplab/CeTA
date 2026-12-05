@@ -34,3 +34,8 @@ session Category_Prolog_Disequality_Bridge in Disequality = Category_LP_Bridge +
   options [document = false, quick_and_dirty = false]
   sessions Category_Specifications Category_Properties
   theories Prolog_Ground_Disequality
+
+session Category_Prolog_Integer_Bridge in Integer = Category_LP_Bridge +
+  options [document = false, quick_and_dirty = false]
+  sessions Category_Specifications
+  theories Prolog_Integer_Evaluation
